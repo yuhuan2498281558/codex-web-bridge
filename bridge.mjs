@@ -5,6 +5,7 @@ import { pipeline } from 'node:stream/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { gzipSync } from 'node:zlib';
 import { makeAgent } from './agent.mjs';
+import { attachment, maxDownloadBytes } from './files.mjs';
 import { bad, body, equal, headers, port, reply, routeFor, secret } from './http.mjs';
 
 const role = process.argv[2];
@@ -52,6 +53,7 @@ if (!agent && !assets) throw new Error('Usage: node bridge.mjs agent|web');
 
 const liveType = 'application/x-ndjson';
 const liveHeaders = { ...headers, 'Content-Type': liveType + '; charset=utf-8', 'X-Accel-Buffering': 'no' };
+const fileHeaders = { ...headers, 'Content-Type': 'application/octet-stream', 'X-Accel-Buffering': 'no' };
 let streams = 0;
 
 async function serveLive(route, response) {
@@ -127,6 +129,15 @@ const server = createServer({ requestTimeout: 20000, headersTimeout: 10000, maxH
         const route = routeFor(request.method, url);
         if (route.action === 'live') return await serveLive(route, response);
         const input = request.method === 'POST' ? await body(request) : undefined;
+        if (route.action === 'download') {
+          const file = await agent.request(route, input);
+          try {
+            if (response.destroyed) return;
+            response.writeHead(200, { ...fileHeaders, 'Content-Length': file.size,
+              'Content-Disposition': attachment(file.name) });
+            return await pipeline(file.stream, response);
+          } finally { file.close(); }
+        }
         return reply(response, 200, await agent.request(route, input));
       }
 
@@ -169,6 +180,17 @@ const server = createServer({ requestTimeout: 20000, headersTimeout: 10000, maxH
         body: input ? JSON.stringify(input) : undefined,
         signal: AbortSignal.timeout(85000), redirect: 'error',
       }).catch(() => { throw bad(503, '本机桥接离线。请确认 Mac 在线且桥接程序正在运行。'); });
+      if (route.action === 'download' && forwarded.ok) {
+        const size = forwarded.headers.get('content-length') || '';
+        const disposition = forwarded.headers.get('content-disposition') || '';
+        if (!forwarded.body || !/^\d+$/.test(size) || Number(size) > maxDownloadBytes ||
+            !disposition.startsWith('attachment;') || forwarded.headers.get('content-type') !== fileHeaders['Content-Type']) {
+          await forwarded.body?.cancel();
+          throw bad(502, '本机没有返回可下载的文件。');
+        }
+        response.writeHead(200, { ...fileHeaders, 'Content-Length': size, 'Content-Disposition': disposition });
+        return await pipeline(Readable.fromWeb(forwarded.body), response);
+      }
       const result = await forwarded.json().catch(() => {
         throw bad(502, '本机返回了无法读取的响应');
       });

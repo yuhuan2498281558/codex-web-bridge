@@ -12,9 +12,13 @@ const titleOf = thread => thread ? (thread.isFork ? '续写副本 · ' : '') + t
 const markdown = window.markdownit?.({ html: false, linkify: true });
 const formats = typeof rich === 'undefined' ? null : rich;
 if (formats) markdown?.use(formats.mathRules);
+if (markdown) {
+  const validate = markdown.validateLink;
+  markdown.validateLink = href => /^file:\/\/\/[^/]/i.test(href) || validate(href);
+}
 const markdownTags = new Set('p h1 h2 h3 h4 h5 h6 hr br em strong s ul ol li blockquote table thead tbody tr th td a'.split(' '));
 const state = { tab: 'codex', id: null, generation: 0, listGeneration: 0, liveRevision: 0,
-  running: false, desktopRunning: false, pending: false,
+  running: false, desktopRunning: false, desktopAttached: false, pending: false,
   ready: false, projects: [], threads: [], current: [], cursor: null, more: null,
   signature: '', fork: null, archived: false, filter: '', start: '', root: '', total: 0, details: null,
   draft: new Map(), catalogLoaded: false, models: [], modelBaseline: '', modelWanted: '',
@@ -72,13 +76,58 @@ function codeBlock(token) {
   return block;
 }
 
-function appendMarkdown(parent, tokens) {
+function localFile(href) {
+  try {
+    if (/^file:\/\/\/[^/]/i.test(href)) href = new URL(href).pathname;
+    else if (/^(?:[a-z][a-z\d+.-]*:|\/\/|#)/i.test(href)) return null;
+    const path = decodeURIComponent(href.split('#', 1)[0]).replace(/:\d+(?::\d+)?$/, '');
+    return path && (/^(?:\/|\.\.?\/)/.test(path) || /\.[a-z\d]{1,12}$/i.test(path)) ? path : null;
+  } catch { return null; }
+}
+
+function fileLink(thread, path, label) {
+  const node = make('button', label, 'local-reference download-reference');
+  node.type = 'button';
+  node.title = '下载本机文件';
+  node.addEventListener('click', async () => {
+    node.disabled = true;
+    note('正在从 Mac 下载文件…');
+    try {
+      const response = await fetch(new URL('api/' + threadPath(thread) + '/download', document.baseURI), {
+        method: 'POST', credentials: 'same-origin', cache: 'no-store',
+        headers: { 'X-Chat-Bridge': '1', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path }),
+      });
+      if (!response.ok) {
+        const { error } = await response.json().catch(() => ({}));
+        throw new Error(error || '文件下载失败，请稍后再试。');
+      }
+      const encoded = /filename\*=UTF-8''([^;]+)/i.exec(response.headers.get('Content-Disposition') || '')?.[1];
+      if (!encoded || response.headers.get('content-type') !== 'application/octet-stream') {
+        throw new Error('本机没有返回可下载的文件。');
+      }
+      const url = URL.createObjectURL(await response.blob());
+      const anchor = make('a');
+      anchor.href = url;
+      anchor.download = decodeURIComponent(encoded);
+      document.body.append(anchor);
+      anchor.click();
+      anchor.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      note('文件已交给浏览器下载。');
+    } catch (error) { note(error.message); }
+    finally { node.disabled = false; }
+  });
+  return node;
+}
+
+function appendMarkdown(parent, tokens, thread) {
   // Render only known Markdown nodes. Conversation text never becomes raw HTML.
   const stack = [parent];
   for (const token of tokens) {
     if (token.hidden) continue;
     const container = stack.at(-1);
-    if (token.type === 'inline') appendMarkdown(container, token.children || []);
+    if (token.type === 'inline') appendMarkdown(container, token.children || [], thread);
     else if (token.type === 'text') container.append(token.content);
     else if (token.type === 'softbreak') container.append(' ');
     else if (token.type === 'code_inline') container.append(make('code', token.content));
@@ -90,7 +139,11 @@ function appendMarkdown(parent, tokens) {
       else if (language === 'math' && formats) container.append(formats.equation(token.content, { display: true, block: true }));
       else container.append(codeBlock(token));
     }
-    else if (token.type === 'image') container.append('［图片' + (token.content ? '：' + token.content : '') + '］');
+    else if (token.type === 'image') {
+      const label = '［图片' + (token.content ? '：' + token.content : '') + '］';
+      const path = thread && localFile(token.attrGet('src') || '');
+      container.append(path ? fileLink(thread, path, label) : label);
+    }
     else if (markdownTags.has(token.tag)) {
       if (token.nesting < 0) {
         if (stack.length > 1) stack.pop();
@@ -104,8 +157,9 @@ function appendMarkdown(parent, tokens) {
           node.target = '_blank';
           node.rel = 'noopener noreferrer';
         } else {
-          node = make('span', undefined, 'local-reference');
-          if (href) node.title = href;
+          const path = thread && localFile(href);
+          node = path ? fileLink(thread, path) : make('span', undefined, 'local-reference');
+          if (href && !path) node.title = href;
         }
       }
       if (token.tag === 'ol' && /^\d+$/.test(token.attrGet('start'))) node.start = Number(token.attrGet('start'));
@@ -125,10 +179,10 @@ function appendMarkdown(parent, tokens) {
   }
 }
 
-function messageContent(message) {
+function messageContent(message, thread) {
   if (message.role !== 'assistant' || !markdown) return make('div', message.text, 'text');
   const node = make('div', undefined, 'text markdown');
-  appendMarkdown(node, markdown.parse(message.text, {}));
+  appendMarkdown(node, markdown.parse(message.text, {}), thread);
   return node;
 }
 
@@ -174,9 +228,19 @@ function applyProgress(frame, first) {
   state.liveRevision++;
   state.current = mergeOrdered(state.current.filter(turn => turn.id !== 'pending-turn'), frame.turns, mergeTurn);
   state.running = Boolean(frame.running);
-  state.desktopRunning = Boolean(frame.desktopRunning);
+  setDesktopStatus(frame);
   render();
   if (reconcile) void loadHistory(false, { quiet: true, followUp: true });
+}
+
+function setDesktopStatus(frame) {
+  const attached = state.desktopAttached;
+  state.desktopAttached = frame.desktopAttached ?? attached;
+  state.desktopRunning = Boolean(frame.desktopRunning);
+  if (attached && frame.desktopAttached === false && state.fork && state.fork === state.id) {
+    state.fork = null;
+    note('原对话已释放。可以发送保留的消息。');
+  }
 }
 
 function stopFeed() {
@@ -283,9 +347,12 @@ function controls() {
   $('fork').disabled = !canSend || !$('prompt').value.trim();
   show($('target'), !state.id);
   show($('fork-choice'), state.id !== null && state.fork === state.id);
+  $('fork-hint').textContent = state.desktopRunning
+    ? '本机仍在运行，可等这一轮结束并释放原对话。输入会保留。'
+    : '桌面打开对话时也可能保留写入权。可关闭桌面里的原对话后重试，或用已完成的上下文在副本中继续。';
   show($('stop'), state.running);
-  $('run').textContent = state.desktopRunning ? '本机处理中' : '正在运行';
-  show($('run'), state.running || state.desktopRunning);
+  $('run').textContent = state.desktopRunning ? '本机处理中' : state.running ? '正在运行' : '本机已打开';
+  show($('run'), state.running || state.desktopRunning || state.desktopAttached);
   $('composer').classList.toggle('is-running', state.running);
   const sendLabel = state.details?.archived ? '恢复归档并发送' : '发送';
   $('send').setAttribute('aria-label', sendLabel);
@@ -347,7 +414,8 @@ function syncLatestButton() {
 }
 function render() {
   const turns = state.current;
-  const signature = JSON.stringify([state.running, state.desktopRunning, turns]);
+  const downloadThread = state.details?.download ? state.id : null;
+  const signature = JSON.stringify([state.running, state.desktopRunning, downloadThread, turns]);
   controls();
   if (signature === state.signature) return;
   state.signature = signature;
@@ -363,7 +431,7 @@ function render() {
     rows.push(empty);
   }
   for (const turn of turns) {
-    const version = JSON.stringify(turn);
+    const version = JSON.stringify([downloadThread, turn]);
     const previous = turnViews.get(turn.id);
     if (previous?.version === version) {
       rows.push(previous.node);
@@ -378,7 +446,7 @@ function render() {
       }
       const role = message.role === 'user' ? '你' : 'Codex';
       const article = make('article', undefined, 'message ' + message.role);
-      article.append(make('span', role, 'speaker'), messageContent(message));
+      article.append(make('span', role, 'speaker'), messageContent(message, downloadThread));
       node.append(article);
     }
     if (turn.error || turn.status === 'interrupted' || turn.status === 'failed') {
@@ -494,7 +562,7 @@ function loadHistory(older = false, { quiet = false, followUp = false } = {}) {
     if (state.current[0]?.id === page.turns[0]?.id || !previous.length) state.cursor = page.cursor;
     if (!stale) {
       state.running = Boolean(page.running);
-      state.desktopRunning = Boolean(page.desktopRunning);
+      setDesktopStatus(page);
     }
     const changedModel = state.details?.model !== page.thread.model;
     state.details = page.thread;
@@ -538,7 +606,7 @@ function choose(id, selectProject) {
   state.id = id || null; state.generation++; state.cursor = null;
   state.details = state.threads.find(thread => thread.id === state.id) || null;
   state.fork = null;
-  state.running = false; state.desktopRunning = false;
+  state.running = false; state.desktopRunning = false; state.desktopAttached = false;
   state.current = []; state.signature = '';
   if (!id && selectProject) assignStart(selectProject);
   restoreDraft();
@@ -689,7 +757,10 @@ async function sendMessage(fork = false) {
     await refresh();
     if (result.forked) note('已在副本中发送。');
   } catch (error) {
-    if (error.code === 'thread_busy' && state.id) state.fork = state.id;
+    if (error.code === 'thread_busy' && state.id) {
+      state.fork = state.id;
+      void loadHistory(false, { quiet: true, followUp: true });
+    }
     if (error.code === 'model_unavailable') void refreshModels(true);
     note(error.message);
   } finally { state.pending = false; controls(); }

@@ -42,13 +42,14 @@ export function routeFor(method, url) {
     }
     if (method === 'POST') return { action: 'send' };
   }
-  const path = /^\/api\/threads\/([a-f0-9-]{36})(?:\/(messages|stop|live))?$/i.exec(url.pathname);
+  const path = /^\/api\/threads\/([a-f0-9-]{36})(?:\/(messages|stop|live|download))?$/i.exec(url.pathname);
   if (path) {
     const [, id, sub] = path;
     if (method === 'GET' && !sub) return { action: 'history', id, cursor };
     if (method === 'GET' && sub === 'live') return { action: 'live', id };
     if (method === 'POST' && sub === 'messages') return { action: 'send', id };
     if (method === 'POST' && sub === 'stop') return { action: 'stop', id };
+    if (method === 'POST' && sub === 'download') return { action: 'download', id };
   }
   throw bad(404, '地址不存在');
 }

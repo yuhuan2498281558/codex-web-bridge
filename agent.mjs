@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process';
 import { basename, isAbsolute, join } from 'node:path';
 import { Codex } from './rpc.mjs';
 import { bad } from './http.mjs';
+import { projectDownload } from './files.mjs';
 import { contains, directory, makeCatalog, publicCatalog, writableDirectory } from './workspaces.mjs';
 
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
@@ -20,7 +21,7 @@ const metadata = (thread, archived = false) => ({
   archived,
 });
 const occupied = () => bad(409,
-  '桌面 Codex 正在占用原对话。释放后可重试；也可以在副本中继续。',
+  '本机 Codex 尚未释放原对话，消息还未发送。',
   'thread_busy');
 
 function withoutEnd(turn) {
@@ -68,6 +69,7 @@ export function makeAgent(env) {
   }
   const all = env.BRIDGE_MODE === 'all';
   const writable = env.BRIDGE_SANDBOX === 'workspace-write';
+  const downloads = env.BRIDGE_FILE_DOWNLOADS === '1';
   const binary = env.BRIDGE_CODEX || 'codex';
   const create = (cwd = fallback) => new Codex(binary, cwd);
   const scope = { ...(all ? { sourceKinds: sources } : { cwd: fallback }), currentAccountOnly: true };
@@ -147,7 +149,8 @@ export function makeAgent(env) {
     const folder = typeof thread.cwd === 'string' && thread.cwd.startsWith('/') && index.getFolder(thread.cwd);
     const { id, title, updatedAt, isFork, archived, model } = thread;
     return { id, title, updatedAt, isFork, archived, model, project: group?.id, projectName: group?.name,
-      workspace: folder?.label, ready: Boolean(folder?.real), write: Boolean(folder?.write) };
+      workspace: folder?.label, ready: Boolean(folder?.real), write: Boolean(folder?.write),
+      download: downloads && writableDirectory(folder?.real) };
   }
 
   async function modelCatalog(provider) {
@@ -350,7 +353,8 @@ export function makeAgent(env) {
       if (record.connection) record.connection.close();
       else if (job === record) job = undefined;
       if (error.status) throw error;
-      if (!fork && /lock|in use|(?:active|another) writer|another process/i.test(error.message)) throw occupied();
+      if (id && !fork && (/writer lock|thread.*(?:locked|in use)|(?:active|another) writer|another codex process/i.test(error.message) ||
+          await hasLocalWriter(id))) throw occupied();
       if (options.model && /model/i.test(error.message)) {
         throw bad(400, '本机 Codex 未能使用此模型，请换一个模型后重试', 'model_unavailable');
       }
@@ -389,7 +393,7 @@ export function makeAgent(env) {
         const active = compact && job?.id === route.id && job.phase === 'running' && job.turnId && job.meta;
         if (active) {
           return { turns: [{ id: job.turnId, status: 'inProgress', messages: [...job.messages.values()] }],
-            running: true, desktopRunning: false };
+            running: true, desktopRunning: false, desktopAttached: false };
         }
         const thread = present(await permitted(route.id, !route.cursor), await workspaceCatalog());
         const record = !route.cursor && cache.get(route.id);
@@ -428,11 +432,21 @@ export function makeAgent(env) {
           } else if (index !== -1 && record.error) turns[index].error = record.error;
         }
         const latest = turns.at(-1);
-        const desktopRunning = Boolean(!route.cursor && !thread.archived && !running &&
-          latest?.status === 'awaitingStatus' && await hasLocalWriter(route.id));
+        const desktopAttached = Boolean(!route.cursor && !thread.archived && !running && await hasLocalWriter(route.id));
+        const desktopRunning = desktopAttached && latest?.status === 'awaitingStatus';
         if (desktopRunning) latest.status = 'inProgress';
-        if (compact) return { turns, running, desktopRunning };
-        return { thread, turns, cursor: page.nextCursor, running, desktopRunning };
+        if (compact) return { turns, running, desktopRunning, desktopAttached };
+        return { thread, turns, cursor: page.nextCursor, running, desktopRunning, desktopAttached };
+      }
+      if (route.action === 'download') {
+        if (!downloads) throw bad(403, '此桥接未启用文件下载。');
+        const thread = await permitted(route.id, true);
+        const cwd = directory(thread.cwd);
+        if (!writableDirectory(cwd)) throw bad(403, '此对话没有可供下载的项目目录。');
+        const group = (await workspaceCatalog()).groupFor(thread);
+        const root = group?.roots.map(folder => folder.real)
+          .filter(path => writableDirectory(path) && contains(path, cwd)).sort((a, b) => b.length - a.length)[0] || cwd;
+        return projectDownload(root, cwd, data?.path);
       }
       if (route.action === 'send') return send(route.id, data);
       if (route.action === 'stop') {

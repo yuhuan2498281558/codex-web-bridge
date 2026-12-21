@@ -4,7 +4,7 @@ directory="$1"
 app="$2"
 # The configuration is generated locally and readable only by this user.
 source "$directory/agent.env"
-export BRIDGE_LINK_KEY BRIDGE_WORKSPACE BRIDGE_CODEX BRIDGE_SANDBOX BRIDGE_MODE
+export BRIDGE_LINK_KEY BRIDGE_WORKSPACE BRIDGE_CODEX BRIDGE_SANDBOX BRIDGE_MODE BRIDGE_FILE_DOWNLOADS
 "$BRIDGE_NODE" "$app/bridge.mjs" agent &
 pid=$!
 trap 'kill "$pid" 2>/dev/null || true' EXIT

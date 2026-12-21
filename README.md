@@ -8,6 +8,7 @@ A self-hosted bridge for viewing and resuming your Mac's Codex conversations fro
 - 同步已保存的桌面进度和网页发起的回复。实时推送漏掉最终回复时，网页会从历史中补齐。
 - 每条新消息可以选用本机 Codex 提供的模型。
 - 支持 Markdown、LaTeX 公式、Mermaid 图表，在手机上也能查看宽表格和长代码。
+- 开启文件下载后，Codex 回复里的本机项目文件链接可以在浏览器保存。下载只读取项目目录里的普通文件。
 
 普通 ChatGPT 标签页可以读取[官方导出的历史](https://help.openai.com/articles/7260999)：选择 ZIP 或其中的 conversations JSON 文件，即可在网页里搜索对话标题、查看文字消息。文件只在当前页面读取，刷新或点「清除导入」即移除，不会上传到桥接服务器。导入是历史快照；如需继续原对话，请点「到官网继续」，登录仍在 ChatGPT 官网完成。
 
@@ -101,6 +102,10 @@ bash deploy/install-mac.sh "$MAC_STAGE" "$PWD"
 打开自己域名下的 `/chat-bridge/`，使用账号 `bridge` 和网站密码登录。Mac 必须保持在线，才能查看与继续对话。桥接会在下次登录 Mac 后自动启动。
 
 默认使用 `read-only`。如果确实需要让浏览器发起的任务修改项目，在 Mac 的 `agent.env` 中设置 `BRIDGE_SANDBOX=workspace-write`。设置 `BRIDGE_MODE=all` 可以开放当前 Codex 账号的所有项目和聊天。改完后重启本机桥接；配置文件位于 `~/Library/Application Support/ChatContextBridge/agent.env`。
+
+如需下载 Codex 回复中链接的项目文件，在同一配置文件中设置 `BRIDGE_FILE_DOWNLOADS=1`。Mac 需要有 `/usr/bin/python3`。单个文件上限为 64 MB；项目外的路径、符号链接、隐藏文件和常见凭据文件不提供下载。
+
+桌面 Codex 有时会在一轮结束后继续持有打开的对话。此时网页会保留输入；关闭桌面里的原对话待其释放后，可发送到原对话。也可在网页明确选择基于已完成轮次的副本。
 
 ## 开发与维护
 

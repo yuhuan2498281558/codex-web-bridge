@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>对话接续</title>
-<link rel="stylesheet" href="./style.css?v=11">
+<link rel="stylesheet" href="./style.css?v=12">
 <script defer src="./markdown-it.min.js?v=14.3.3"></script>
 <script defer src="./katex.min.js?v=0.19.1"></script>
 <script defer src="./rich.js?v=11"></script>
-<script defer src="./app.js?v=11"></script>
+<script defer src="./app.js?v=12"></script>
 <script defer src="./chat-history.js?v=11"></script>
 </head>
 <body>
@@ -62,7 +62,7 @@
       <p id="notice" role="status" hidden></p>
       <div id="fork-choice" class="fork-choice" hidden>
         <button id="fork" type="button">在副本中继续</button>
-        <small>带上原对话已完成的上下文，原对话保持不变。</small>
+        <small id="fork-hint"></small>
       </div>
       <div id="target" class="target">
         <label for="start-project">新对话运行目录</label>
