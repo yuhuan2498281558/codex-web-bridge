@@ -1,0 +1,15 @@
+{
+  "name": "chat-context-bridge",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Self-hosted browser access to local Codex conversations and projects.",
+  "license": "MIT",
+  "scripts": {
+    "prepare": "node scripts/prepare-assets.mjs"
+  },
+  "dependencies": {
+    "katex": "0.19.1",
+    "markdown-it": "14.3.3",
+    "mermaid": "12.4.1"
+  }
+}

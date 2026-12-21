@@ -1,0 +1,23 @@
+[Unit]
+Description=Chat Context Bridge website
+After=network.target
+
+[Service]
+Type=simple
+User=chatbridge
+Group=chatbridge
+WorkingDirectory=/opt/chat-context-bridge/app
+EnvironmentFile=/etc/chat-context-bridge.env
+ExecStart=/usr/bin/node /opt/chat-context-bridge/app/bridge.mjs web
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

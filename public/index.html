@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>对话接续</title>
+<link rel="stylesheet" href="./style.css?v=10">
+<script defer src="./markdown-it.min.js?v=14.3.3"></script>
+<script defer src="./katex.min.js?v=0.19.1"></script>
+<script defer src="./rich.js?v=10"></script>
+<script defer src="./app.js?v=10"></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span aria-hidden="true" class="mark">↗</span><div><strong>对话接续</strong><small>远程工作台</small></div></div>
+  <button class="mobile-open" id="mobile-open" type="button" aria-haspopup="dialog" aria-controls="mobile-drawer" aria-expanded="false">
+    <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/></svg>
+    <span>项目与聊天</span>
+  </button>
+  <nav aria-label="聊天类型">
+    <button id="codex-tab" type="button" aria-pressed="true">Codex</button>
+    <button id="chat-tab" type="button" aria-pressed="false">ChatGPT</button>
+  </nav>
+</header>
+
+<main id="codex">
+  <div id="sidebar-slot">
+  <aside id="sidebar">
+    <div class="side-top"><div><small>CODEX · 本机项目</small><h2 id="workspace">项目和聊天</h2></div>
+    <div class="side-actions">
+      <button id="reload" type="button" title="刷新对话" aria-label="刷新对话">↻</button>
+      <button class="mobile-close" id="mobile-close" type="button" aria-label="关闭项目和聊天" autofocus>×</button>
+    </div></div>
+    <div id="connection" class="connection" role="status">正在连接本机…</div>
+    <div class="filters">
+      <label><span class="sr">项目筛选</span><select id="projects"><option value="">全部项目和聊天</option></select></label>
+      <label><span class="sr">聊天状态</span><select id="archive">
+        <option value="active">当前聊天</option><option value="archived">已归档</option>
+      </select></label>
+      <label class="search"><span class="sr">搜索对话或项目</span>
+        <input id="search" type="search" placeholder="搜索对话或项目" maxlength="160" autocomplete="off">
+      </label>
+    </div>
+    <button id="new" class="new" type="button">＋ 新对话</button>
+    <small id="count" class="count" role="status"></small>
+    <div id="threads" aria-label="对话列表"></div>
+    <button id="more-threads" class="quiet" type="button" hidden>加载更多对话</button>
+  </aside>
+  </div>
+  <section class="conversation" aria-label="Codex 对话">
+    <div class="thread-head"><div><small id="context">CODEX · 在本机运行</small><h1 id="title">新对话</h1></div>
+      <span id="run" class="run" hidden>正在运行</span></div>
+    <div class="history-pane">
+      <div id="history" tabindex="0" aria-label="消息记录">
+        <button id="older" type="button" class="quiet" hidden>加载更早的消息</button>
+        <div id="messages"></div>
+      </div>
+      <button id="latest" type="button" hidden>↓ 最新回复</button>
+    </div>
+    <form id="composer">
+      <p id="notice" role="status" hidden></p>
+      <div id="fork-choice" class="fork-choice" hidden>
+        <button id="fork" type="button">在副本中继续</button>
+        <small>带上原对话已完成的上下文，原对话保持不变。</small>
+      </div>
+      <div id="target" class="target">
+        <label for="start-project">新对话运行目录</label>
+        <select id="start-project" aria-label="新对话项目"></select>
+        <select id="start-root" aria-label="新对话目录"></select>
+      </div>
+      <div class="model-setting">
+        <label for="model">模型</label>
+        <select id="model" aria-describedby="model-hint" disabled>
+          <option value="">沿用当前模型</option>
+        </select>
+        <small id="model-hint">从下一条消息生效</small>
+      </div>
+      <div class="entry-row">
+        <label class="sr" for="prompt">输入消息</label>
+        <textarea id="prompt" placeholder="告诉本机 Codex 要继续做什么…" maxlength="12000" rows="2"></textarea>
+        <div class="compose-actions">
+          <small id="scope">工作会在本机运行</small>
+          <button type="button" id="stop" hidden>停止</button>
+          <button type="submit" class="primary" id="send" disabled>发送 ↗</button>
+        </div>
+      </div>
+    </form>
+  </section>
+</main>
+<dialog id="mobile-drawer" aria-labelledby="workspace"></dialog>
+
+<main id="chat" hidden>
+  <section class="chat-panel">
+    <small>普通聊天 · 官方网页</small>
+    <h1>继续 ChatGPT 项目和聊天</h1>
+    <p>在官方网页登录 Mac 上使用的同一账号和工作区，即可打开原项目或继续历史聊天。</p>
+    <a href="https://chatgpt.com/" class="primary link" target="_blank" rel="noopener noreferrer">打开 ChatGPT ↗</a>
+    <form id="private-form">
+      <label for="private-url">已知某个项目或聊天的地址？</label>
+      <div class="url-input"><input id="private-url" type="url" autocomplete="off" placeholder="https://chatgpt.com/c/…" required>
+      <button type="submit">打开 ↗</button></div>
+      <small>可输入私有项目或聊天地址，地址不会发送给桥接服务器。</small>
+      <p id="private-error" role="status" hidden></p>
+    </form>
+  </section>
+</main>
+</body>
+</html>
