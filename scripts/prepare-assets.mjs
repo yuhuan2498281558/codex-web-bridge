@@ -7,3 +7,6 @@ for (const name of ['katex', 'markdown-it', 'mermaid']) {
   await copyFile(new URL('dist/' + name + '.min.js', root), new URL(name + '.min.js', output));
   await copyFile(new URL('LICENSE', root), new URL(name + '.LICENSE.txt', output));
 }
+const zip = new URL('../node_modules/@zip.js/zip.js/', import.meta.url);
+await copyFile(new URL('dist/zip-native.min.js', zip), new URL('../public/zip.min.js', import.meta.url));
+await copyFile(new URL('LICENSE', zip), new URL('../public/zip.LICENSE.txt', import.meta.url));

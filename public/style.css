@@ -99,10 +99,25 @@ textarea{display:block;resize:vertical;width:100%;max-height:24vh}
 .quiet{font-size:13px;margin:4px auto 10px;display:block}
 #chat{padding:26px 16px}
 .chat-panel{max-width:620px;margin:12px auto;padding:clamp(18px,5vw,38px)}
-.chat-panel h1{font-size:clamp(24px,4vw,34px);margin:.35rem 0 .5rem}
+.chat-panel>h1{font-size:clamp(24px,4vw,34px);margin:.35rem 0 .5rem}
 .link{display:inline-block;text-decoration:none;margin-top:18px}
 #private-form{border-top:1px solid var(--line);margin-top:24px;padding-top:18px}
 #private-form label{font-weight:650}
+.archive-shell{max-width:1080px}
+.archive-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0}
+.archive-actions a{color:var(--accent);font-size:14px;text-underline-offset:3px}
+#archive-status{font-size:13px;margin-top:5px}
+.archive-results{display:grid;grid-template-columns:minmax(170px,255px) minmax(0,1fr);align-items:start;gap:16px;margin-top:12px}
+#archive-browser,#archive-detail{min-width:0;border:1px solid var(--line);border-radius:12px;padding:10px}
+#archive-search{width:100%;min-width:0;margin-bottom:8px}
+#archive-list{max-height:420px;overflow:auto}
+#archive-detail{padding:14px;overflow-wrap:anywhere}
+.archive-detail-head{border-bottom:1px solid var(--line);padding-bottom:6px}
+.archive-detail-head h2{font-size:1.2rem}
+#archive-back{display:none}
+#archive-messages{min-width:0}
+#archive-messages .message p{color:inherit;line-height:inherit}
+.archive-empty{padding:6px;font-size:13px}
 .url-input{display:flex;gap:5px;margin:8px 0}
 .url-input input{min-width:0;flex:1}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -178,6 +193,11 @@ textarea{display:block;resize:vertical;width:100%;max-height:24vh}
   #chat{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:14px max(12px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
   .chat-panel{margin:5px auto;padding:17px}
   .chat-panel .link{min-height:44px;display:inline-flex;align-items:center}
+  .archive-results{grid-template-columns:minmax(0,1fr);gap:10px}
+  #archive-list{max-height:33vh}
+  #archive-search{font-size:16px}
+  .archive-actions button,#archive-search,#archive-list button{min-height:44px}
+  #archive-back{display:inline-block}
 }
 @media (max-width:380px){
   .target label,.model-setting #model-hint{display:none}

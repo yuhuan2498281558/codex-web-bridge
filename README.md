@@ -9,7 +9,7 @@ A self-hosted bridge for viewing and resuming your Mac's Codex conversations fro
 - 每条新消息可以选用本机 Codex 提供的模型。
 - 支持 Markdown、LaTeX 公式、Mermaid 图表，在手机上也能查看宽表格和长代码。
 
-普通 ChatGPT 标签页提供官方网页入口，不会读取普通 ChatGPT 的历史或接收其登录凭据。
+普通 ChatGPT 标签页可以读取[官方导出的历史](https://help.openai.com/articles/7260999)：选择 ZIP 或其中的 conversations JSON 文件，即可在网页里搜索对话标题、查看文字消息。文件只在当前页面读取，刷新或点「清除导入」即移除，不会上传到桥接服务器。导入是历史快照；如需继续原对话，请点「到官网继续」，登录仍在 ChatGPT 官网完成。
 
 ## 部署
 
@@ -104,7 +104,7 @@ bash deploy/install-mac.sh "$MAC_STAGE" "$PWD"
 
 ## 开发与维护
 
-- 运行 `npm ci` 安装锁定版本的 markdown-it、KaTeX 和 Mermaid，并将官方浏览器资源复制到 `public/`。渲染在浏览器完成，不依赖第三方 CDN。
+- 运行 `npm ci` 安装锁定版本的 markdown-it、KaTeX、Mermaid 和 zip.js，并将浏览器资源复制到 `public/`。渲染和导入在浏览器完成，不依赖第三方 CDN。
 - Linux 服务名为 `chat-context-bridge.service`，配置位于 `/etc/chat-context-bridge.env`。Mac 的启动项为 `com.local.chat-context-bridge`。
 - `test/` 里的集成脚本需要可用的 Codex CLI；运行前检查各脚本参数，部分测试会新建测试对话并调用模型。
 

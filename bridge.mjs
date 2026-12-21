@@ -16,7 +16,7 @@ const agent = role === 'agent' ? makeAgent(env) : null;
 let origin, login, assets;
 const webPolicy = headers['Content-Security-Policy']
   .replace("img-src 'self'", "img-src 'self' blob:")
-  .concat("; frame-src 'self'");
+  .concat("; frame-src 'self'; worker-src 'self'");
 const diagramPolicy = "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; sandbox allow-scripts";
 if (role === 'web') {
   origin = new URL(env.BRIDGE_ORIGIN || 'http://127.0.0.1:' + webPort);
@@ -38,6 +38,10 @@ if (role === 'web') {
     ['/diagram.js', ['diagram.js', 'text/javascript']],
     ['/mermaid.min.js', ['mermaid.min.js', 'text/javascript']],
     ['/mermaid.LICENSE.txt', ['mermaid.LICENSE.txt', 'text/plain']],
+    ['/chat-history.js', ['chat-history.js', 'text/javascript']],
+    ['/history-worker.js', ['history-worker.js', 'text/javascript']],
+    ['/zip.min.js', ['zip.min.js', 'text/javascript']],
+    ['/zip.LICENSE.txt', ['zip.LICENSE.txt', 'text/plain']],
     ['/style.css', ['style.css', 'text/css']],
   ].map(([path, [name, type]]) => {
     const bytes = readFileSync(new URL('public/' + name, import.meta.url));
@@ -136,6 +140,9 @@ const server = createServer({ requestTimeout: 20000, headersTimeout: 10000, maxH
         const { type, bytes, gzip } = assets.get(url.pathname);
         const assetHeaders = { ...headers, 'Content-Type': type + '; charset=utf-8' };
         if (url.pathname === '/') assetHeaders['Content-Security-Policy'] = webPolicy;
+        if (url.pathname === '/history-worker.js') {
+          assetHeaders['Content-Security-Policy'] = "default-src 'none'; script-src 'self'";
+        }
         if (url.pathname === '/diagram.html') {
           assetHeaders['Content-Security-Policy'] = diagramPolicy;
           assetHeaders['X-Frame-Options'] = 'SAMEORIGIN';

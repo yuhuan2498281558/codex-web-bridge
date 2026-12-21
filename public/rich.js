@@ -185,7 +185,7 @@ const rich = (() => {
       img.onload = () => {
         URL.revokeObjectURL(url);
         if (!figure.isConnected) return;
-        const panel = $('history'), pinned = nearLatest(panel);
+        const panel = $('history'), pinned = panel.contains(figure) && nearLatest(panel);
         preview.replaceChildren(img);
         if (pinned) panel.scrollTop = panel.scrollHeight;
         syncLatestButton();

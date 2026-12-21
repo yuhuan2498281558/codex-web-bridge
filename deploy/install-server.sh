@@ -31,7 +31,7 @@ if (get('BRIDGE_WEB_PASSWORD') === get('BRIDGE_LINK_KEY')) throw new Error('Use 
 process.stdout.write(origin.host);
 NODE
 )"
-for asset in markdown-it.min.js katex.min.js mermaid.min.js; do
+for asset in markdown-it.min.js katex.min.js mermaid.min.js zip.min.js; do
   if [[ ! -s "$source_dir/public/$asset" ]]; then
     printf 'Run npm ci in the project directory before installing.\n' >&2
     exit 1

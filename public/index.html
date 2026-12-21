@@ -4,11 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>对话接续</title>
-<link rel="stylesheet" href="./style.css?v=10">
+<link rel="stylesheet" href="./style.css?v=11">
 <script defer src="./markdown-it.min.js?v=14.3.3"></script>
 <script defer src="./katex.min.js?v=0.19.1"></script>
-<script defer src="./rich.js?v=10"></script>
-<script defer src="./app.js?v=10"></script>
+<script defer src="./rich.js?v=11"></script>
+<script defer src="./app.js?v=11"></script>
+<script defer src="./chat-history.js?v=11"></script>
 </head>
 <body>
 <header class="top">
@@ -90,6 +91,39 @@
 <dialog id="mobile-drawer" aria-labelledby="workspace"></dialog>
 
 <main id="chat" hidden>
+  <section class="chat-panel archive-shell" aria-labelledby="archive-heading">
+    <small>普通 ChatGPT · 本地历史</small>
+    <h1 id="archive-heading">读取 ChatGPT 历史</h1>
+    <p>在 ChatGPT 的「设置 → 数据控制 → 导出数据」下载文件，再选择 ZIP 或其中的聊天 JSON。</p>
+    <div class="archive-actions">
+      <input id="archive-file" type="file" accept=".zip,.json,application/zip,application/json" multiple hidden>
+      <button type="button" id="archive-choose" class="primary">选择导出文件</button>
+      <button type="button" id="archive-clear" hidden>清除导入</button>
+      <a href="https://help.openai.com/articles/7260999" target="_blank" rel="noopener noreferrer">如何导出 ↗</a>
+    </div>
+    <small>不需要 ChatGPT 登录凭据。文件只在此页面读取，不上传到桥接服务器。刷新后需重新导入。</small>
+    <p id="archive-status" role="status"></p>
+    <div id="archive-results" class="archive-results" hidden>
+      <section id="archive-browser" aria-label="已导入的对话">
+        <label for="archive-search" class="sr">搜索对话标题</label>
+        <input id="archive-search" type="search" maxlength="160" autocomplete="off" placeholder="搜索对话标题">
+        <small id="archive-count" class="count"></small>
+        <div id="archive-list"></div>
+        <button type="button" id="archive-more" class="quiet" hidden>显示更多对话</button>
+      </section>
+      <section id="archive-detail" aria-labelledby="archive-title" hidden>
+        <div class="archive-detail-head">
+          <h2 id="archive-title" tabindex="-1"></h2>
+          <div class="archive-actions">
+            <button id="archive-back" type="button">返回列表</button>
+            <a id="archive-original" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer" hidden>到官网继续 ↗</a>
+          </div>
+        </div>
+        <button type="button" id="archive-earlier" class="quiet" hidden>加载更早的消息</button>
+        <div id="archive-messages"></div>
+      </section>
+    </div>
+  </section>
   <section class="chat-panel">
     <small>普通聊天 · 官方网页</small>
     <h1>继续 ChatGPT 项目和聊天</h1>
