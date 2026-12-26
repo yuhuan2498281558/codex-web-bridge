@@ -1,0 +1,36 @@
+global
+    user haproxy
+    group haproxy
+    maxconn 96
+    nbthread 1
+    hard-stop-after 3m
+
+defaults
+    mode http
+    timeout connect 4s
+    timeout http-request 12s
+    timeout http-keep-alive 15s
+    timeout client 90s
+    timeout server 90s
+    retries 0
+
+frontend phone_https
+    bind 192.0.2.10:35445 ssl crt /etc/haproxy/certs/phone.pem ssl-min-ver TLSv1.2 alpn h2,http/1.1
+    http-request deny unless { hdr(host) -i phone.example.com:35445 }
+    http-request deny unless { method GET POST }
+    http-request deny if { path -i /device /admin.js }
+    http-request deny if { method POST } !{ path -i /hello /pair /rpc }
+    stick-table type ip size 10k expire 1m store http_req_rate(1m)
+    http-request track-sc0 src if { path -i /pair }
+    http-request deny deny_status 429 if { path -i /pair } { sc_http_req_rate(0) gt 8 }
+    http-request del-header cookie
+    http-request del-header authorization
+    http-request del-header proxy-authorization
+    http-response del-header set-cookie
+    http-response set-header X-Content-Type-Options nosniff
+    http-response set-header Referrer-Policy no-referrer
+    default_backend phone_windows
+
+backend phone_windows
+    option http-server-close
+    server pc 127.0.0.1:18747 maxconn 48

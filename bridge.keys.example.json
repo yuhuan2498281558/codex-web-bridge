@@ -1,0 +1,17 @@
+{
+  "origin": "https://chat.example.com",
+  "port": 18741,
+  "concurrency": 4,
+  "providers": [
+    {
+      "id": "rs2",
+      "label": "二号 RS",
+      "baseUrl": "https://rs2.example.com/v1"
+    },
+    {
+      "id": "rs3",
+      "label": "三号 RS",
+      "baseUrl": "https://rs3.example.com/v1"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+# Merge only after verifying the target host and dedicated account.
+Match User codex-web-relay
+    AuthenticationMethods publickey
+    PubkeyAuthentication yes
+    PasswordAuthentication no
+    KbdInteractiveAuthentication no
+    AllowTcpForwarding remote
+    PermitListen 127.0.0.1:18742
+    PermitOpen none
+    AllowStreamLocalForwarding no
+    GatewayPorts no
+    AllowAgentForwarding no
+    X11Forwarding no
+    PermitTTY no
+    MaxSessions 0
+Match all

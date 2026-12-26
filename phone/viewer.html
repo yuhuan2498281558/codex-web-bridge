@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HTML 预览</title>
+<style>body{margin:0;background:white;overflow:hidden}iframe{display:block;border:0;width:100vw;height:100dvh;max-width:100vw;max-height:100dvh}</style>
+<iframe title="独立文件预览" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>
+<script>
+// Both frames have opaque origins. The host sends only the selected file on load.
+const preview=document.querySelector('iframe');
+addEventListener('message',event=>{
+  if (event.source!==parent || event.origin!==location.origin || !event.data) return;
+  const {html,width,height}=event.data;
+  // A separate renderer can report its device-pixel size here. Follow the host's CSS box.
+  if (Number.isFinite(width) && width>0) preview.style.width=width+'px';
+  if (Number.isFinite(height) && height>0) preview.style.height=height+'px';
+  if (typeof html!=='string' || preview.hasAttribute('srcdoc')) return;
+  const policy="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'";
+  preview.srcdoc='<!doctype html><meta http-equiv="Content-Security-Policy" content="'+policy+'">'+html;
+});
+</script>
+</html>

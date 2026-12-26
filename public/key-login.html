@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>登录 · Codex 对话工作台</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css?v=17">
+  <script defer src="./key-login.js"></script>
+</head>
+<body class="pair-page key-login">
+  <header class="pair-brand"><img src="./icon.svg" alt="" width="32" height="32"><strong>Codex</strong></header>
+  <main class="pair-panel">
+    <h1 id="key-title">使用 API Key 登录</h1>
+    <p id="key-intro">选择服务节点，继续这把 Key 的聊天。生成回复会使用它的额度。</p>
+    <form id="pair-form">
+      <label for="provider">服务节点</label>
+      <select id="provider" required disabled><option value="">正在读取节点…</option></select>
+      <div id="key-entry" hidden>
+        <label for="api-key">CPR / RS API Key</label>
+        <div class="password-entry">
+          <input id="api-key" type="password" autocomplete="off" autocapitalize="none" spellcheck="false"
+            placeholder="输入你的 API Key" maxlength="256" aria-describedby="pair-error">
+          <button id="reveal" type="button" aria-pressed="false">显示</button>
+        </div>
+      </div>
+      <div id="demo-choices" hidden>
+        <button class="primary" type="submit" data-demo="a">进入演示 A</button>
+        <button type="submit" data-demo="b">进入演示 B</button>
+      </div>
+      <p id="pair-error" role="alert" hidden></p>
+      <button class="primary" id="connect" type="submit" hidden>登录工作台</button>
+    </form>
+    <div class="privacy-note">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 3v6c0 4-5 8-8 9-3-1-8-5-8-9V6Z"/><path d="m8 12 3 3 5-6"/></svg>
+      <span id="key-privacy">登录 Key 会经中转发送到所选节点，桥接不保存原始 Key。聊天记录保存在运行 Codex 的电脑上。请只在信任的站点登录。</span>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>连接本机 · Codex 远程工作台</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css?v=17">
+  <script defer src="./login.js"></script>
+</head>
+<body class="pair-page">
+  <header class="pair-brand"><img src="./icon.svg" alt="" width="32" height="32"><strong>Codex</strong></header>
+  <main class="pair-panel">
+    <h1>连接本机 Codex</h1>
+    <p>输入这台电脑上的配对码，继续处理你的项目。</p>
+    <form id="pair-form">
+      <label for="pair-code">设备配对码</label>
+      <input id="pair-code" type="text" inputmode="text" autocapitalize="characters" autocomplete="one-time-code"
+        placeholder="XXXX-XXXX-XXXX-XXXX" spellcheck="false" required maxlength="32" aria-describedby="pair-error">
+      <p id="pair-error" role="alert" hidden></p>
+      <button class="primary" id="connect" type="submit">连接工作台</button>
+    </form>
+    <details><summary>在哪里查看配对码？</summary><p>在运行桥接的电脑上，打开启动窗口提示的文件。Windows 默认位置为 <code id="pair-path">%LOCALAPPDATA%\CodexWebBridge</code>。重启后请使用新码，不要输入密码或 API Key。</p></details>
+  </main>
+</body>
+</html>

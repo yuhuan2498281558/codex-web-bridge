@@ -1,0 +1,24 @@
+# VMR with an HTTPS frontend already terminating TLS in HTTP mode.
+# Include these commented routing lines INSIDE that frontend, with the real
+# FQDN and a certificate already configured for it. Preserve other routes.
+#
+#    acl codex_web_host hdr(host) -i chat.example.com chat.example.com:443
+#    acl codex_web_sni ssl_fc_sni -i chat.example.com
+#    use_backend be_codex_key_web if codex_web_host codex_web_sni
+#
+# Do not capture Cookie, Set-Cookie, request bodies or Authorization in any
+# frontend log. The login form posts its API key in the JSON body only.
+
+backend be_codex_key_web
+    mode http
+    retries 0
+    timeout connect 4s
+    timeout server 90s
+    http-request del-header X-Forwarded-For
+    http-request del-header Forwarded
+    http-request del-header Authorization
+    http-request set-header X-Real-IP %[src]
+    http-request set-header X-Forwarded-Proto https
+    http-request set-header Host chat.example.com
+    http-response set-header Strict-Transport-Security "max-age=86400"
+    server windows_codex 127.0.0.1:18742 check inter 5s fall 3 rise 2

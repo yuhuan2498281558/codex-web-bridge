@@ -1,0 +1,7 @@
+[Unit]
+Description=Validate and refresh only the Codex phone relay certificate
+After=codex-phone.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/systemctl reload codex-phone.service

@@ -1,0 +1,15 @@
+# Copy outside the source tree and replace the host and identity file.
+Host codex-vmr
+    HostName vmr.example.com
+    Port 22
+    User codex-web-relay
+    IdentityFile ~/.ssh/codex-web-relay
+    IdentitiesOnly yes
+    StrictHostKeyChecking yes
+    BatchMode yes
+    ForwardAgent no
+    RequestTTY no
+    ExitOnForwardFailure yes
+    ServerAliveInterval 20
+    ServerAliveCountMax 3
+    RemoteForward 127.0.0.1:18742 127.0.0.1:18741

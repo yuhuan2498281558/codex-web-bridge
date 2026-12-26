@@ -1,16 +1,34 @@
 {
-  "name": "chat-context-bridge",
-  "version": "1.0.0",
+  "name": "codex-web-bridge",
+  "version": "1.5.0",
   "private": true,
   "description": "Self-hosted browser access to local Codex conversations and projects.",
   "license": "MIT",
+  "engines": {
+    "node": ">=22.14"
+  },
   "scripts": {
-    "prepare": "node scripts/prepare-assets.mjs"
+    "prepare": "node scripts/prepare-assets.mjs",
+    "start": "node key/main.mjs",
+    "demo": "node key/main.mjs --demo",
+    "stop": "node key/main.mjs --stop",
+    "personal": "node local.mjs",
+    "phone": "node phone/main.mjs",
+    "test:phone": "node test/phone-codex.mjs",
+    "test": "node --test test/*.test.mjs",
+    "test:codex": "node test/key-codex.mjs",
+    "test:relay": "node test/https-relay.mjs",
+    "test:personal": "node test/local-codex.mjs",
+    "bench:stream": "node test/stream-cost.mjs",
+    "release": "node scripts/build-release.mjs"
   },
   "dependencies": {
     "@zip.js/zip.js": "2.28.0",
     "katex": "0.19.1",
     "markdown-it": "14.3.3",
     "mermaid": "12.4.1"
+  },
+  "devDependencies": {
+    "jsdom": "26.1.0"
   }
 }

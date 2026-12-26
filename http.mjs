@@ -17,6 +17,15 @@ export function port(value, fallback) {
   return number;
 }
 
+export function trustedOrigin(address) {
+  const url = new URL(address);
+  if ((url.protocol !== 'https:' && !(url.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(url.hostname))) ||
+      url.username || url.password || url.pathname !== '/' || url.search || url.hash) {
+    throw new Error('请填写独立的 HTTPS 站点来源（含协议和可选端口，不含路径），或使用默认回环地址。');
+  }
+  return url;
+}
+
 export function routeFor(method, url) {
   const cursor = url.searchParams.get('cursor') ?? undefined;
   if (cursor && cursor.length > 4096) throw bad(400, '分页参数过长');
@@ -42,13 +51,14 @@ export function routeFor(method, url) {
     }
     if (method === 'POST') return { action: 'send' };
   }
-  const path = /^\/api\/threads\/([a-f0-9-]{36})(?:\/(messages|stop|live|download))?$/i.exec(url.pathname);
+  const path = /^\/api\/threads\/([a-f0-9-]{36})(?:\/(messages|stop|live|download|edit))?$/i.exec(url.pathname);
   if (path) {
     const [, id, sub] = path;
     if (method === 'GET' && !sub) return { action: 'history', id, cursor };
     if (method === 'GET' && sub === 'live') return { action: 'live', id };
     if (method === 'POST' && sub === 'messages') return { action: 'send', id };
     if (method === 'POST' && sub === 'stop') return { action: 'stop', id };
+    if (method === 'POST' && sub === 'edit') return { action: 'edit', id };
     if (method === 'POST' && sub === 'download') return { action: 'download', id };
   }
   throw bad(404, '地址不存在');

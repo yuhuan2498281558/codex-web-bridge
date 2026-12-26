@@ -1,0 +1,9 @@
+[Unit]
+Description=Observe renewal of the HTTPS certificate for Codex phone
+
+[Path]
+PathChanged=/etc/haproxy/certs/phone.pem
+Unit=codex-phone-cert.service
+
+[Install]
+WantedBy=multi-user.target

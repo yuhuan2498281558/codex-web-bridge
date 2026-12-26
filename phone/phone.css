@@ -1,0 +1,526 @@
+.admin { background: #fff; color: #171717; margin: 0; font: 15px/1.55 "Segoe UI", system-ui, sans-serif }
+.admin * { box-sizing: border-box }
+.phone.locked > :not(#pair-page) { display: none !important }
+.admin .pair-page, #pair-page { display: flex; width: 100%; align-items: center; justify-content: center; overflow: auto; min-height: 100dvh; padding: 30px 26px 9vh }
+.pair-box { width: min(100%, 360px); margin-block: auto; text-align: left }
+#pair-page .pair-box { display: block; padding: 0; border: 0; background: transparent; box-shadow: none }
+#pair-page.checking .pair-box > :not(#pair-status) { display: none }
+#pair-page.checking #pair-status { margin: 0; text-align: center; font-size: 14px }
+.pair-box h1 { margin: 26px 0 10px; font-size: 26px; font-weight: 550; line-height: 1.25; letter-spacing: -.025em }
+.pair-brand { display: flex; align-items: center; gap: 8px; font-size: 19px; font-weight: 600; letter-spacing: -.5px }
+.pair-brand span { font-weight: 450; font-size: 14px; color: var(--muted, #686868); border-left: 1px solid var(--line, #dedede); padding-left: 10px; margin-left: 3px }
+.pair-box p { font-size: 14px; color: var(--muted,#686868); line-height: 1.7; margin: 8px 0 18px }
+.pair-box a { font-size: 17px; color: #176ac4 }
+.pair-box input, .pair-box button { width: 100%; min-height: 50px; padding: 12px 18px; font: inherit; font-size: 16px; border-radius: 26px }
+.pair-box input { background: var(--paper,#fff); font-size: 19px; font-variant-numeric: tabular-nums }
+.pair-box input::placeholder { font-size: 16px }
+.pair-box output:not(:empty) { display: block; font: 550 30px/1.4 ui-monospace, Consolas, monospace; margin-block: 24px; letter-spacing: .06em }
+.pair-box button { border: none; color: var(--paper,#fff); background: var(--ink,#171717); margin-top: 14px; cursor: pointer }
+.pair-box #clear { background: #eee; color: #222 }
+.pair-box #issue { color: #ac3529 }
+.pair-box #pair-status { font-size: 12px; margin-top: 18px }
+.phone { --phone-shadow: 0 2px 12px #00000008, 0 0 1px #0000000a; --float-shadow: 0 6px 38px #0000000a, 0 0 2px #00000005 }
+.dark .phone { --phone-shadow: 0 2px 10px #0002; --float-shadow: 0 6px 30px #0003 }
+.phone .home { padding-bottom: max(28px, env(safe-area-inset-bottom)) }
+.phone .home #composer { margin-block: 0 auto; padding-top: 10px }
+.phone .home:not(.fresh) .welcome { display: none }
+.phone .project-home #project-home { margin-top: 0 }
+.phone .welcome { display: flex; align-items: center; gap: 10px; text-align: left; margin: 0 0 18px; font-weight: 550; font-size: 24px }
+.phone .welcome > .ico { width: 24px; height: 24px }
+.phone-home h2 { margin: 24px 0 6px; font-size: 13px; font-weight: 500; color: var(--muted) }
+.phone-home button { min-height: 50px; width: 100%; padding: 10px 0; justify-content: start; gap: 13px }
+.phone-home .phone-project, .phone #project-chats .thread { border: 0; border-radius: 14px; padding-inline: 10px; margin-inline: -10px; width: calc(100% + 20px) }
+.phone .phone-project .ico, .phone #project-chats .ico { color: var(--soft); width: 21px; height: 21px }
+.phone-project span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: left; flex: 1 }
+.phone-project small { font-size: 13px; font-variant-numeric: tabular-nums }
+.phone .phone-project .ico:last-child { width: 14px; color: var(--faint) }
+.phone-home button.phone-search { padding: 0 16px; color: var(--muted); background: var(--bubble); border-radius: 24px; min-height: 44px; gap: 9px }
+.phone-home { animation: reveal .2s var(--ease) }
+.phone #codex #composer:not(.phone-editing) .entry-row { display: none }
+
+.phone .top {
+  display: grid; grid-template-columns: 44px 44px minmax(0,1fr) 88px;
+  padding: 4px 6px; min-height: 52px; gap: 0; background: var(--canvas);
+}
+.phone #mobile-open { grid-column: 1 }
+.phone #quick-new { grid-column: 2 }
+.phone .top :is(.heading,.phone-project-title) {
+  grid-column: 3; grid-row: 1; justify-self: center; min-width: 0; max-width: 100%;
+}
+.phone .top .heading { padding: 0 6px; justify-content: center }
+.phone #title { font-size: 16px; font-weight: 600; text-align: center }
+.phone #chat-context, .phone #chat-context:not([hidden]) + #title::before, .phone #run { display: none }
+.phone .top .status-area { display: flex }
+.phone .top .status-area:has(#permission[hidden]) { display: none }
+.phone #catalog-title { margin: 0; line-height: 36px; white-space: nowrap }
+.phone .top > .icon-button, .phone .thread-state > .icon-button, .phone .top #permission { width: 44px; height: 44px; flex: none; color: var(--muted); border-radius: 50%; padding: 0 }
+.phone .top .icon-button .ico { width: 21px; height: 21px; stroke-width: 1.75 }
+.phone .top #permission .ico { width: 23px; height: 23px }
+.phone .phone-project-title {
+  color: var(--ink); height: 36px; min-height: 36px; font-size: 15px; font-weight: 600;
+  min-width: 0; max-width: 100%; padding-inline: 8px; gap: 6px; border-radius: 9px;
+}
+.phone .phone-project-title span { display: block; text-overflow: ellipsis; white-space: nowrap; overflow: hidden }
+.phone .phone-project-title .ico { width: 14px; height: 14px }
+.phone .thread-state { grid-column: 4; grid-row: 1; gap: 0; justify-self: end }
+.phone .top .thread-state :is(#phone-link,#permission) { color: var(--ink) }
+.phone #scope-card {
+  inset: calc(100% + 8px) 0 auto auto; transform-origin: top right;
+  max-height: calc(100dvh - 68px); width: min(276px,100vw - 28px); border-radius: 20px; padding: 7px;
+}
+.phone #scope-card :is(p,small,strong) { display: block; font-size: 13px; overflow-wrap: anywhere; margin: 2px 11px; color: var(--muted); font-weight: 400 }
+.phone #scope-card #scope-heading { margin-top: 8px; font-size: 14px; color: var(--ink); font-weight: 550 }
+.phone #scope-card #scope-info { padding-bottom: 11px; border-bottom: 1px solid var(--line); margin-bottom: 4px }
+.phone #scope-card button { min-height: 44px; font-size: 15px; padding: 9px 11px; gap: 12px; border-radius: 12px }
+.phone #scope-card button .ico { width: 19px; height: 19px }
+.phone .message { margin: 0 0 24px; line-height: 1.6; letter-spacing: 0 }
+.phone .message.user { margin-left: auto; max-width: 80%; padding: 9px 15px; border-radius: 22px; line-height: 1.5 }
+.phone .markdown { line-height: 1.7; letter-spacing: 0 }
+.phone .markdown > :last-child { margin-bottom: 0 }
+.phone .markdown > :first-child { margin-top: 0 }
+.phone .markdown li > p { margin-bottom: .25em }
+.phone .markdown :where(code,.local-reference) { box-decoration-break: clone; -webkit-box-decoration-break: clone }
+.phone .work-log { margin: 0 0 8px; font-size: 14px }
+.phone .work-log + .message { margin-top: 0 }
+.phone .work-log summary { min-height: 32px; gap: 3px }
+.phone-answers details + details { border-top: 1px solid var(--edge); padding-top: 8px; margin-top: 8px }
+.phone-answers summary { display: flex; gap: 8px; align-items: center; list-style: none }
+.phone-answers summary::-webkit-details-marker { display: none }
+.phone-answers .ico { width: 14px; height: 14px; color: var(--muted); transition: rotate .18s var(--ease) }
+.phone-answers [open] .ico { rotate: 180deg }
+.phone-question { margin-top: 6px; font-size: 13px; color: var(--muted) }
+.phone .markdown .table-scroll { border: 0; border-radius: 0 }
+.phone .markdown .table-scroll table { width:100%; max-width:100%; font-size: 14px }
+.phone .markdown .table-scroll :is(th,td) { padding: .62em .4em; min-width: 3.6em; white-space: normal; overflow-wrap: anywhere; word-break: normal; background: none }
+.phone .markdown .table-scroll :is(th,td):first-child { padding-left: 0 }
+.phone .markdown .table-scroll :is(th,td):last-child { padding-right: 0 }
+.phone .copy-reply { margin: 3px 0 0 -11px; width: 40px; height: 40px; min-height: 40px; min-width: 40px; border-radius: 50% }
+.phone .copy-reply.failed { width: auto }
+.phone .copy-reply .ico { width: 18px; height: 18px }
+/* Wide workbench. The same draft collapses to a single line when it fits. */
+.phone #codex:not(.home) #composer { padding-bottom: 24px }
+.phone #codex.fresh { padding: 0 0 clamp(24px,10dvh,112px) }
+.phone #codex.fresh #composer { margin-block: auto; padding: 0 0 52px }
+.phone .fresh .welcome { justify-content: center; text-align: center; margin-bottom: 30px; font-weight: 450; letter-spacing: -.02em }
+.mobile-greeting, .phone .phone-folders { display: none }
+.phone .fresh .phone-folders:has(select:not([hidden])) { display: flex; margin: 0 0 8px; justify-content: center }
+.phone .fresh #start-root { max-width: 100%; min-height: 36px; font-size: 14px; flex: none }
+.phone #phone-destination {
+  position: absolute; top: calc(100% + 14px); left: 50%; transform: translateX(-50%);
+  max-width: min(95%,360px); height: 36px; color: var(--muted); gap: 5px; font-size: 14px; border-radius: 24px;
+}
+.phone #phone-destination span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+.phone #phone-destination .ico { width: 14px; height: 14px }
+.phone #model { gap: 5px; font-size: 14px; color: var(--ink); min-height: 36px }
+.phone .is-running.has-steer #send { display: inline-flex }
+.phone #codex .has-steer #stop { grid-area: model; background: var(--bubble); color: var(--ink); margin-right: 6px }
+.phone #draft-mode {
+  flex: none; position: relative; isolation: isolate; display: flex; margin: 0 auto 12px;
+  width: 172px; height: 38px; background: var(--bubble); padding: 3px; border-radius: 30px;
+}
+.phone #draft-mode::before {
+  content: ""; position: absolute; inset: 3px auto 3px 3px; width: calc(50% - 3px);
+  background: var(--paper); border-radius: inherit; box-shadow: 0 1px 3px #00000009;
+  transition: transform .23s var(--ease); z-index: -1;
+}
+.phone #draft-mode:has([data-mode=work][aria-pressed=true])::before { transform: translateX(100%) }
+.phone #draft-mode button {
+  flex: 1; min-height: 0; justify-content: center; border-radius: inherit; padding: 0;
+  font-size: 14px; background: none; color: var(--soft);
+}
+.phone #draft-mode [aria-pressed=true] { color: var(--ink); font-weight: 500 }
+.phone #confirm-access { display: flex; align-items: center; gap: 8px; font-size: 14px; padding: 4px 0 14px }
+.phone #confirm-access input { width: 19px; height: 19px; margin: 0; accent-color: #0069c7 }
+.phone .output-link { padding: 0; display: inline; font-size: inherit; line-height: inherit; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; text-align: left; overflow-wrap:anywhere; max-width: 100% }
+.phone .output-image { display: inline-flex; text-decoration: none; border: 1px solid var(--edge); border-radius: 14px; gap: 9px; padding: 11px 15px; background: var(--paper); font-size: 15px }
+#output-panel { margin: auto; width: min(100%,960px); height: min(94dvh,900px); max-height: none; max-width: none; padding: 0; overflow: hidden }
+#output-panel[open] { display: flex; flex-direction: column }
+.output-head { flex:none; display:grid; grid-template-columns: 52px minmax(0,1fr) 52px; align-items:center; gap:8px; padding: 6px 10px; border-bottom: 1px solid var(--line) }
+.output-head h2 { font-size: 16px; text-align:center; text-overflow: ellipsis; white-space: nowrap; overflow: hidden }
+#output-save { color: var(--accent); padding: 8px; margin: 0 }
+#output-body { flex: 1; min-height:0; overflow: auto; padding-bottom:env(safe-area-inset-bottom) }
+#output-body img { display:block; max-width:100%; margin: auto; width: 100%; height: 100%; object-fit: contain }
+#output-body iframe { display:block; width: 100%; height: 100%; border: 0; background: white }
+#output-body :is(p,pre) { margin: 20px; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere }
+#output-body .file-row { width: 100%; min-height: 54px; justify-content: start; padding-inline: 18px; gap: 12px }
+.file-row span { text-align: left; overflow-wrap: anywhere; flex: 1 }
+.phone .pinned h3 { font-size: 13px; padding: 14px 10px 8px; color: var(--faint); font-weight: 550 }
+.phone .side-item { gap: 9px }
+.phone #profile { display: flex; align-items: center }
+.phone #sidebar .wordmark { padding: 4px 0; font-size: 19px; font-weight: 650 }
+.phone #sidebar #projects { display:none }
+.phone #sidebar #new[aria-current=true] { background: transparent }
+.phone #notice, .phone-hint { padding: 8px 12px; margin: 0 auto 6px; font-size: 13px; font-weight: 400; line-height: 1.5 }
+.phone-hint { min-width: 0; display: flex; align-items: center; justify-content: center; gap: 7px; padding-block: 3px; color: var(--muted) }
+.phone-hint .ico { width: 16px; height: 16px }
+.phone-hint.waiting { border-radius: 20px; background: var(--bubble); padding-inline: 14px 4px }
+.phone-hint > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.phone-hint.waiting > span { flex: 1 }
+.phone-hint button { font-size: 13px; color: var(--ink); padding: 10px; flex: none; gap: 4px }
+.phone #phone-confirm { width: min(410px,94vw); padding: 24px; overflow-wrap: anywhere; border-radius: 26px; max-height: 90dvh }
+.phone #phone-confirm h2 { font-size: 20px; margin-bottom: 14px; line-height: 1.4; letter-spacing: -.02em }
+#phone-confirm strong { display: block; font-weight: 500; font-size: 15px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+#phone-confirm p { color: var(--muted); font-size: 14px; line-height: 1.7; margin: 8px 0 20px }
+#phone-confirm .dialog-actions { flex-direction: column-reverse; gap: 8px }
+#phone-confirm button { min-height: 48px; width: 100%; border-radius: 28px; font-size: 15px; font-weight: 500 }
+#confirm-wait { background: var(--bubble) }
+#confirm-cancel { color: var(--muted) }
+/* Files share the same composer on the paired desktop and phone. */
+.phone #tool-menu { left: -5px; width: min(248px,100vw - 36px); border-radius: 23px; padding: 7px; scrollbar-width: none }
+.phone #tool-menu button { border-radius: 15px; min-height: 42px; gap: 12px }
+.phone #tool-menu .attachment-actions .ico { width: 34px; height: 34px; padding: 7px; border-radius: 50%; background: var(--active); stroke-width: 2 }
+.phone #tool-menu .attachment-actions button { font-size: 15px; font-weight: 500; padding: 5px 8px }
+.attachment-back .ico { rotate: 180deg }
+.phone #tool-menu .attachment-more { animation: reveal .18s var(--ease) }
+.phone #codex .entry-row.has-files { grid-template-areas: "files files files files" "tools prompt model action"; border-radius: 24px; row-gap: 6px }
+.phone #codex .entry-row.has-files.expanded { grid-template-areas: "files files files files" "prompt prompt prompt prompt" "tools . model action" }
+.phone .attachment-strip {
+  grid-area: files; display: flex; align-items: center; gap: 10px; min-width: 0; max-width: 100%;
+  padding: 5px 7px 2px; overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: thin; cursor: auto;
+}
+.attachment-chip {
+  position: relative; flex: none; display: flex; gap: 7px; align-items: center; padding: 0 28px 0 10px;
+  max-width: min(224px,85%); height: 60px; border-radius: 15px; background: color-mix(in srgb,var(--ink) 6%,transparent);
+  animation: reveal .16s var(--ease);
+}
+.attachment-chip:has(img) { padding: 0; aspect-ratio: 1 }
+.attachment-chip img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit }
+.attachment-chip > div { min-width: 0 }
+.attachment-chip strong { display: block; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; font-size: 14px; font-weight: 500 }
+.attachment-chip small { display: block; font-size: 12px }
+.attachment-chip button {
+  position: absolute; top: -4px; right: -4px; width: 23px; height: 23px; padding: 0; border-radius: 50%;
+  background: var(--ink); color: var(--paper); box-shadow: 0 0 0 2px var(--surface,var(--paper));
+}
+.attachment-chip button:not(:disabled):hover { background: var(--soft) }
+.attachment-chip button::before { content: ""; position: absolute; inset: -7px }
+.attachment-chip button .ico { width: 14px; height: 14px; stroke-width: 2.2 }
+.attachment-warning { color: var(--warning); margin: 0 auto 8px; text-align: center; font-size: 13px }
+.phone .sent-files { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin: 2px 0 5px; white-space: normal }
+.phone .sent-files span { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: var(--soft); overflow-wrap: anywhere }
+.phone .sent-files .ico { width: 16px; height: 16px }
+.phone .drawer-home, .phone .drawer-archive, .phone .drawer-dock, .phone .pick-camera { display: none }
+@media (min-width:801px) {
+  .phone .top { padding: 4px 12px; grid-template-columns: 44px 44px minmax(0,1fr) 88px }
+  .phone .top .icon-button { border-radius: 50%; color: var(--soft) }
+  .phone .top .thread-state > .icon-button, .phone .top #permission { height: 38px; width: 38px }
+  .phone.phone-fresh:not(.side-hidden):has(#sidebar-slot > #sidebar) .top #phone-search { display: none }
+  .phone .top .phone-project-title { font-size: 17px }
+  .phone #codex .entry-row { padding: 8px }
+}
+@media (max-width:800px), (pointer:coarse) and (max-width:1024px) and (max-height:500px) {
+  .phone {
+    --pad: 16px; --safe-top: env(safe-area-inset-top,0px); --bar: calc(56px + var(--safe-top));
+    --foot: max(12px,env(safe-area-inset-bottom)); --surface: var(--paper);
+  }
+  /* The paired page uses viewport-fit=auto. A browser tab already starts
+     below its toolbar, even on devices that still report the status inset. */
+  @media (display-mode: browser) {
+    :root:not(:fullscreen) .phone:not(:fullscreen) { --safe-top: 0px }
+  }
+  :root:not(.dark) .phone { --canvas: #f9f9f9 }
+  .dark .phone { --surface: var(--bubble) }
+  .phone.keyboard-open { --foot: 12px }
+  .phone .top { min-height: var(--bar); padding: var(--safe-top) 14px 0; align-items: center }
+  .phone .top .icon-button { display: inline-flex; color: var(--ink); border-radius: 50% }
+  .phone .top #mobile-open, .phone .top .thread-state {
+    background: var(--surface); border-radius: 28px; box-shadow: var(--float-shadow);
+  }
+  .phone .top .thread-state { min-width: 0 }
+  .phone .top .thread-state > .icon-button, .phone .top #permission { width: 44px; height: 44px }
+  .phone .top #mobile-open .ico { width: 22px; height: 22px; stroke-width: 2.15 }
+  .phone .top #quick-new { color: var(--ink); border-radius: 50% }
+  .phone.phone-fresh .top .thread-state { display: flex }
+  .phone .top::after { content:""; position:absolute; inset:100% 0 auto; height:9px; pointer-events:none; background:linear-gradient(var(--canvas),transparent) }
+  .phone #scope-card {
+    inset: calc(var(--mobile-top,0px) + var(--bar) - 2px) calc(14px + env(safe-area-inset-right)) auto auto;
+    max-height: calc(var(--mobile-height,100dvh) - var(--bar) - var(--foot));
+  }
+  .phone #history { padding: 14px var(--pad) 4px; scrollbar-width: none }
+  .phone #history .markdown h2 { font-size: 19px }
+  /* A single scrolling surface behind the two floating actions. */
+  .phone #mobile-drawer {
+    width: min(100vw,448px); background: var(--paper); border-radius: 0; border: none;
+    box-shadow: none; padding-top: var(--safe-top); padding-bottom: 0; padding-right: env(safe-area-inset-right);
+  }
+  .phone #mobile-drawer::backdrop { background: color-mix(in srgb,var(--canvas) 65%,transparent); backdrop-filter: blur(8px) }
+  .phone #mobile-drawer #sidebar {
+    --gutter: clamp(18px,7.5vw,32px); --dock: calc(80px + env(safe-area-inset-bottom));
+    position: relative; padding: 0; color: var(--ink); overflow: hidden;
+    background: radial-gradient(ellipse 98% 71% at -8% 1%,color-mix(in srgb,var(--ink) 9%,transparent),transparent),
+      radial-gradient(ellipse 70% 40% at 96% 0%,color-mix(in srgb,var(--ink) 4%,transparent),transparent),var(--paper);
+  }
+  .phone #sidebar .thread-scroll, .phone .home { scrollbar-width: none }
+  .phone #mobile-drawer #sidebar .thread-scroll {
+    flex: 1 1 auto; min-height: 0; margin: 0; overflow-x: hidden; scrollbar-gutter: auto;
+    padding: clamp(44px,8dvh,84px) calc(var(--gutter) - 12px) var(--dock); scroll-padding-bottom: var(--dock);
+  }
+  .phone #sidebar .side-top { position:absolute; z-index: 2; top: 5px; right: 12px; padding: 0; min-height: 44px }
+  .phone #sidebar .wordmark, .phone #sidebar .profile, .phone #sidebar:not(.show-projects) #project-section { display: none }
+  .phone #sidebar #mobile-close { color: var(--muted); border-radius: 50% }
+  .phone #sidebar .navigation { padding: 0 0 8px }
+  .phone #sidebar .navigation .ico { width: 25px; height: 25px; stroke-width: 2.15 }
+  .phone #sidebar .navigation .side-item {
+    display: flex; min-height: 56px; font-size: clamp(21px,6.1vw,24px); line-height: 1.3;
+    font-weight: 570; padding: 7px 12px; gap: 17px; border-radius: 18px; color: var(--ink);
+  }
+  .phone #sidebar .side-label, .phone #sidebar .pinned h3 {
+    margin: 14px 0 3px; font-size: 15px; font-weight: 600; color: var(--ink); padding: 0;
+  }
+  .phone #sidebar .pinned h3 { padding-inline: 12px; line-height: 44px }
+  .phone #sidebar .side-label > button { min-height: 44px; padding-inline: 12px; gap: 4px }
+  .phone #sidebar .side-label > button .ico { opacity: .45 }
+  .phone #sidebar .side-label #clear-filter { min-width: 44px }
+  .phone #sidebar .side-label #clear-filter .ico { opacity: 1 }
+  .phone #sidebar :is(.thread,.side-item) { min-height: 48px; padding: 7px 12px; border-radius: 15px; font-size: 16px; gap: 10px }
+  .phone #sidebar.dense-chats .thread { min-height: 40px; font-size: 15px }
+  .phone #sidebar .thread[aria-current=true] { background: color-mix(in srgb,var(--ink) 6%,transparent) }
+  .phone #sidebar .drawer-dock {
+    position: absolute; inset: auto 0 0; z-index: 3; display: flex; justify-content: space-between; align-items: center;
+    padding: 35px 16px max(13px,env(safe-area-inset-bottom)); pointer-events: none;
+    background: linear-gradient(transparent, color-mix(in srgb,var(--paper) 90%,transparent) 60%,var(--paper));
+  }
+  .phone #sidebar .drawer-dock > * { border-radius: 32px; pointer-events: auto; box-shadow: 0 5px 32px #00000014,0 1px 3px #00000006 }
+  .phone #sidebar .drawer-dock #new {
+    width: auto; min-width: 106px; justify-content: center; color: white; background: #00aef5; padding-inline: 20px;
+    gap: 10px; font-size: 16px; font-weight: 550;
+  }
+  .phone #sidebar .drawer-dock .ico { width: 23px; height: 23px; stroke-width: 2 }
+  .phone #sidebar .drawer-actions { display: flex; background: var(--surface); gap: 4px }
+  .phone #sidebar .drawer-actions button { width: 50px; height: 48px; border-radius: 25px; padding: 0; justify-content: center }
+  .phone #sidebar .drawer-actions #find span { display: none }
+  .phone #drawer-settings { width: min(340px,100vw - 32px); padding: 14px 18px 18px; border-radius: 26px; margin: auto }
+  #drawer-settings :is(.drawer-settings-head,#drawer-options,label) { display: flex; align-items: center; justify-content: space-between; min-height: 50px }
+  #drawer-title { font-size: 19px; font-weight: 550 }
+  #drawer-settings #profile { padding-inline: 0; flex: 1; min-width: 0 }
+  #drawer-settings #drawer-options { padding: 2px 0 10px; margin-bottom: 6px; border-bottom: 1px solid var(--line) }
+  #drawer-settings #reload .ico { width: 19px; height: 19px }
+  #drawer-settings label { cursor: pointer }
+  #drawer-settings input {
+    appearance: none; width: 42px; height: 25px; padding: 3px; margin: 0 2px; border: 0; cursor: pointer;
+    border-radius: 22px; background: color-mix(in srgb,var(--ink) 18%,var(--paper)); transition: background-color .18s;
+  }
+  #drawer-settings input::before {
+    content: ""; display: block; width: 19px; height: 19px; border-radius: 50%; background: white;
+    box-shadow: 0 1px 4px #0002; transition: transform .2s var(--ease);
+  }
+  #drawer-settings input:checked { background: #009fea }
+  #drawer-settings input:checked::before { transform: translateX(17px) }
+  @media (forced-colors: active) {
+    #drawer-settings input { appearance: auto }
+    #drawer-settings input::before { display: none }
+  }
+  .phone #tool-menu {
+    width: min(256px,100vw - 32px); padding: 8px; border: none; border-radius: 32px; background: var(--surface);
+    box-shadow: 0 10px 58px #0002, 0 1px 4px #00000005; left: -6px; max-height: var(--menu-room,60dvh);
+  }
+  .phone #tool-menu:has(.attachment-actions:not([hidden])) {
+    container: attachment-menu / size; height: min(256px,var(--menu-room,256px));
+    border-radius: clamp(20px,calc(var(--menu-room,256px) * .15),32px);
+  }
+  .phone #tool-menu .attachment-actions { display: grid; height: 100%; grid-template-rows: repeat(4,1fr) }
+  .phone #tool-menu .attachment-actions button {
+    display: flex; min-height: 0; padding: 0 8px; gap: 13px; font-size: 16px; border-radius: 26px;
+  }
+  .phone #tool-menu .attachment-actions .ico {
+    width: 44px; height: 44px; padding: 10px; stroke-width: 2.1; background: color-mix(in srgb,var(--ink) 9%,transparent);
+  }
+  @container attachment-menu (max-height: 221px) {
+    .phone #tool-menu .attachment-actions .ico { width: 34px; height: 34px; padding: 7px }
+  }
+  @container attachment-menu (max-height: 175px) {
+    .phone #tool-menu .attachment-actions { grid-template: repeat(2,1fr) / repeat(2,1fr) }
+    .phone #tool-menu .attachment-actions button { padding: 0 6px; font-size: 15px; gap: 8px }
+  }
+  @container attachment-menu (max-height: 101px) {
+    .phone #tool-menu .attachment-actions { grid-template: 1fr / repeat(4,1fr) }
+    .phone #tool-menu .attachment-actions button {
+      flex-direction: column; justify-content: center; gap: 4px; padding: 0; font-size: 13px; border-radius: 14px;
+    }
+  }
+  @container attachment-menu (max-height: 57px) {
+    .phone #tool-menu .attachment-actions .ico { display: none }
+  }
+  .phone #tool-menu .attachment-more button { min-height: 44px; font-size: 15px; padding-inline: 14px }
+  .phone .attachment-strip { scrollbar-width: none; padding-inline: 10px }
+  .phone .attachment-chip { height: clamp(38px,calc(var(--mobile-height,100dvh) - 220px),60px) }
+  .phone #codex .entry-row.has-files #prompt {
+    max-height: clamp(24px,min(calc(var(--mobile-height,100dvh) * .24), calc(var(--mobile-height,100dvh) - 208px)),168px);
+  }
+  .phone #codex .entry-row.has-files, .phone #codex .entry-row.has-files.expanded {
+    padding-top: 8px; grid-template-areas: "files files files files" "prompt prompt prompt prompt" "tools model project action";
+  }
+  .phone #codex #composer.has-steer .entry-row.has-files {
+    grid-template-areas: "files files files files" "prompt prompt prompt prompt" "tools project model action";
+  }
+  .phone #output-panel { height:var(--mobile-height,100dvh); inset:var(--mobile-top,0px) 0 auto; border-radius:0; padding-top:var(--safe-top) }
+  .phone #phone-confirm {
+    width: 100%; max-width: 100%; inset: auto 0 0; margin: 0; border-radius: 26px 26px 0 0;
+    padding: 10px 20px max(16px,env(safe-area-inset-bottom)); max-height: 88dvh;
+    scale: 1; transform-origin: bottom center;
+  }
+  .phone #phone-confirm:not([open]) { translate: 0 100% }
+  @supports (transition-behavior: allow-discrete) {
+    .phone #phone-confirm { transition: translate .24s var(--ease), opacity .18s, display .24s allow-discrete, overlay .24s allow-discrete }
+    @starting-style { .phone #phone-confirm[open] { translate: 0 100%; scale: 1 } }
+  }
+  .sheet-grip { width: 36px; height: 4px; border-radius:4px; background: var(--edge); margin: 0 auto 19px }
+  .phone #phone-confirm::backdrop { background: rgb(0 0 0 / .29) }
+  /* Keep the composer on the bottom edge even if there is no greeting. */
+  .phone #codex.fresh { padding: 0; overflow: hidden }
+  .phone #codex:not(.home) #composer, .phone #codex.fresh #composer {
+    width: min(640px,100% - 24px); margin-inline: auto; padding: 0 0 var(--foot);
+  }
+  .phone #codex:not(.home) #composer { padding-top: 6px }
+  .phone #codex.fresh #composer {
+    flex: 1 1 0; min-height: 0; display: flex; flex-direction: column;
+    justify-content: flex-end; margin-block: 0;
+  }
+  .phone #codex.fresh .welcome {
+    display: flex; flex: 1 1 0; min-height: 0; overflow: hidden; align-items: center;
+    margin: 0; font-size: 18px; font-weight: 400; line-height: 1.52; letter-spacing: 0;
+    container-type: size;
+  }
+  .phone .fresh .welcome > span:first-of-type { display: none }
+  .phone .fresh .mobile-greeting { display: flex; flex-direction: column; gap: 1px; text-align: center; transition: opacity .16s }
+  .phone .mobile-greeting > :last-child { color: var(--muted) }
+  @container (max-height: 72px) { .phone .fresh .mobile-greeting { display: none } }
+  .phone #codex .entry-row {
+    flex: none; padding: 15px 6px 5px; border-radius: 24px;
+    grid-template-areas: "prompt prompt prompt prompt" "tools model project action";
+    grid-template-columns: 36px auto minmax(0,1fr) 40px; gap: 8px 2px;
+  }
+  .phone #codex .entry-surface { background: var(--surface); border-color: color-mix(in srgb,var(--ink) 6%,transparent); box-shadow: var(--phone-shadow) }
+  .phone #codex .entry-row:focus-within .entry-surface { border-color: color-mix(in srgb,var(--ink) 10%,transparent) }
+  .phone #codex #prompt {
+    padding: 0 10px; margin: 0; font-size: 16px; line-height: 24px; caret-color: #00aef5;
+    min-height: 24px; max-height: clamp(48px,calc(var(--mobile-height,100dvh) * .24),168px);
+  }
+  .phone #tools { width: 36px; min-width: 36px; height: 40px; min-height: 40px }
+  .phone #tools .ico { width: 23px; height: 23px; stroke-width: 2 }
+  .phone #phone-destination {
+    grid-area: project; position: static; transform: none; justify-self: end; padding-inline: 5px;
+    height: 40px; max-width: 100%; gap: 3px; font-size: 13px;
+  }
+  .phone .round { margin: 0; justify-self: center; width: 36px; height: 36px }
+  .phone .round::before { inset: -4px }
+  .phone .round .ico { width: 20px; height: 20px }
+  .phone #composer:not(.is-pending) .round:disabled { background: var(--bubble); color: var(--soft) }
+  .phone .round:enabled:hover .ico { transform: none }
+  .phone .model-setting { max-width: min(56vw,240px); justify-self: start }
+  .phone .fresh .model-setting { max-width: min(43vw,210px) }
+  .phone #model { min-width: 40px; padding: 0 6px; min-height: 40px; font-size: 14px }
+  .phone #codex .has-steer .entry-row { grid-template-areas: "prompt prompt prompt prompt" "tools project model action"; grid-template-columns: 36px 1fr auto 40px }
+
+  /* The selector lives in the top layer, unaffected by the input's grid or animations. */
+  .phone #model-sheet {
+    position: fixed; inset: var(--mobile-top,0px) 0 auto; margin: 0; padding: 0;
+    width: 100%; max-width: none; height: var(--mobile-height,100dvh); max-height: none;
+    background: transparent; border-radius: 0; box-shadow: none; scale: 1; translate: 0;
+    container: model-viewport / size; overflow: hidden; color: var(--ink); --picker-width: min(432px,100% - 48px);
+    --picker-inset: calc(62px + max(var(--safe-top),env(safe-area-inset-bottom)));
+  }
+  #model-sheet::backdrop {
+    background: color-mix(in srgb,var(--canvas) 76%,transparent);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  }
+  .phone:has(#model-sheet[open]) .top, .phone:has(#model-sheet[open]) #composer > :not(.welcome,.entry-row),
+  .phone:has(#model-sheet[open]) .entry-row > :not(.model-setting), .phone #model:has(+ #model-sheet[open]) { visibility: hidden }
+  .phone:has(#model-sheet[open]) .fresh .mobile-greeting { opacity: 0 }
+  #model-sheet #model-done {
+    position: absolute; right: max(14px,env(safe-area-inset-right)); top: calc(10px + var(--safe-top));
+    color: var(--muted); border-radius: 50%; z-index: 7;
+  }
+  .phone #model-sheet #model-options {
+    position: static; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    width: 100%; max-width: none; height: 100%; max-height: none;
+    padding-block: var(--picker-inset); padding-inline: max(env(safe-area-inset-right),env(safe-area-inset-left));
+    background: transparent; border: 0; border-radius: 0; box-shadow: none; overflow: hidden;
+    transition: none; scale: 1; translate: 0;
+  }
+  #model-sheet #draft-mode {
+    position: absolute; inset: calc(10px + var(--safe-top)) 0 auto; margin: 0 auto;
+    background: var(--active); height: 44px; padding: 4px;
+  }
+  #model-sheet #draft-mode::before { inset: 4px auto 4px 4px; width: calc(50% - 4px) }
+  #model-sheet #effort-panel {
+    flex: none; width: var(--picker-width); --knob: 48px; --rail-height: 48px;
+    display: flex; flex-direction: column; align-items: stretch; gap: 0;
+  }
+  #model-sheet #model-current {
+    flex-direction: row; gap: 6px; max-width: calc(100% - 84px); min-height: 46px;
+    padding: 0 2px; font-size: 22px; font-weight: 500; color: var(--ink);
+  }
+  #model-sheet .model-caption { display: contents; font: inherit; color: inherit }
+  #model-sheet #model-label { order: 0; min-width: 0 }
+  #model-sheet #effort-label { order: 1; color: var(--mode-muted); font-size: inherit; font-weight: 450 }
+  :is([data-effort=ultra],[data-effort=persistent]) #model-sheet #effort-label { color: var(--mode-ink) }
+  #model-sheet #model-current .ico { order: 2; width: 15px; height: 15px; stroke-width: 2.6; color: var(--mode-muted) }
+  #model-sheet #effort-reset {
+    width: 44px; height: 44px; min-height: 44px; position: absolute; top: 1px; right: 0;
+    display: flex; justify-content: center; color: var(--muted); border-radius: 22px; padding: 0;
+  }
+  #model-sheet #effort-reset .ico { width: 18px; height: 18px }
+  /* Reserve the notice row so dragging into Ultra never moves the slider. */
+  #model-sheet #effort-warning { position: absolute; inset: 44px 0 auto; margin: 0; font-size: 13px; line-height: 18px; color: var(--muted) }
+  #model-sheet .effort-controls {
+    background: var(--surface); border-radius: 44px; padding: 12px; margin-top: 26px;
+    min-height: 72px; gap: 6px; box-shadow: 0 6px 48px #00000010;
+  }
+  #model-sheet .effort-rail { background: transparent; box-shadow: none }
+  #model-sheet #effort-fill { width: calc((100% - var(--knob)) * var(--amount) + var(--knob)); border-radius: 40px }
+  .phone .model-setting:not([data-effort=ultra],[data-effort=persistent]) #model-sheet #effort-fill { background: #06b4f7 }
+  #model-sheet #effort-dots { padding-inline: calc(var(--knob) / 2 - 6px) }
+  #model-sheet #effort-dots i { width: 12px; height: 12px }
+  #model-sheet #effort-dots i:not(.filled) { background: color-mix(in srgb,var(--ink) 21%,transparent) }
+  #model-sheet .effort-knob { width: 40px; height: 40px; top: 4px; margin-left: 4px; border: 0; box-shadow: 0 1px 4px #0001 }
+  #model-sheet .effort-track:has(:active) :is(#effort-fill,.effort-knob) { transition-duration: .075s }
+  #model-sheet #effort-infinity { min-height: 44px; border: 0; background: var(--bubble) }
+  #model-sheet #effort-infinity .ico { width: 25px; height: 25px }
+  .phone [data-effort=persistent] #model-sheet #effort-infinity { right: 16px; width: 40px; height: 40px; min-height: 40px; background: var(--surface) }
+  .phone [data-effort=persistent] #model-sheet #model-current { font-size: 17px }
+  #model-sheet #model-choices {
+    min-height: 0; display: flex; flex-direction: column; width: min(432px,100% - 32px); max-height: 100%;
+    padding: 8px; background: var(--surface); box-shadow: var(--shadow); border-radius: 24px;
+  }
+  #model-sheet #model-choices .menu-title { flex: none; min-height: 44px; padding-block: 0; font-size: 14px }
+  #model-sheet #model-back { justify-content: center; margin-left: -10px }
+  #model-sheet #model-list { overflow-y: auto; overscroll-behavior: contain; min-height: 0 }
+  #model-sheet #model-list button { font-size: 16px; border-radius: 15px }
+  #model-sheet #model-list button[aria-pressed=true] { background: var(--hover) }
+  #model-sheet #model-hint { color: var(--muted) }
+  /* Some landscape keyboards shrink only the visual viewport. Keep the list
+     scrollable even when the heading and hint would fill the entire card. */
+  @container model-viewport (max-height: 320px) {
+    .phone #model-sheet #model-options {
+      padding-block: calc(50px + var(--safe-top)); justify-content: safe center; overflow-y: auto;
+    }
+    #model-sheet #draft-mode { top: calc(4px + var(--safe-top)); height: 40px }
+    #model-sheet #model-done { top: calc(2px + var(--safe-top)) }
+    #model-sheet #model-choices {
+      display: block; min-height: 108px; overflow-y: auto; overscroll-behavior: contain; scroll-padding-top: 44px;
+    }
+    #model-sheet #model-choices .menu-title { position: sticky; top: -8px; background: var(--surface); z-index: 1 }
+    #model-sheet #model-list { overflow: visible }
+    #model-sheet #model-current { min-height: 40px }
+    #model-sheet #effort-reset { top: -2px }
+    #model-sheet #effort-warning { top: 36px }
+    #model-sheet .effort-controls { padding: 8px; margin-top: 16px; min-height: 64px }
+    .phone [data-effort=persistent] #model-sheet #effort-infinity { right: 12px }
+  }
+  .phone #model-sheet:not(.from-keyboard) #model-options {
+    justify-content: flex-end; justify-content: safe flex-end;
+    padding-bottom: max(16px,env(safe-area-inset-bottom));
+  }
+  #model-sheet[open] :is(#model-choices,#effort-panel) { animation: model-center .2s var(--ease) }
+  #model-sheet[open]:not(.from-keyboard) :is(#model-choices,#effort-panel) { animation: model-bottom .22s var(--ease) }
+  @keyframes model-bottom { from { opacity: 0; translate: 0 16px } to { opacity: 1; translate: 0 0 } }
+  @keyframes model-center { from { opacity: 0; scale: .965 } to { opacity: 1; scale: 1 } }
+}
+@media (max-width: 370px) {
+  .phone #model { gap:4px; padding-inline:6px; font-size:13px }
+  .phone .fresh [data-effort=persistent] #model-name { display:none }
+}
+@media (prefers-reduced-motion: reduce) {
+  .phone #phone-confirm::backdrop { transition: none }
+}

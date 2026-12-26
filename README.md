@@ -1,116 +1,118 @@
-# Chat Context Bridge · 对话接续
+# Codex Web Bridge
 
-在手机或电脑浏览器里查看、续写自己 Mac 上的 Codex 项目和对话。网页上的操作由 Mac 上已登录的 Codex 执行。
+在手机和电脑浏览器里继续本机 Codex 对话。首次使用源码时，在仓库根目录执行 `npm ci`。需要查看电脑上的项目时，可双击 `local-projects.cmd` 打开本机只读工作台，或按 [手机工作台配置指南](phone/README.md)设置独立的 HTTPS 入口并配对浏览器。
 
-A self-hosted bridge for viewing and resuming your Mac's Codex conversations from a browser. This is an independent project, not an official OpenAI service.
+## 独立 API Key 模式
 
-- 按项目或关键词查找聊天，也可在项目内新建对话、查看归档，或在副本中继续。
-- 同步已保存的桌面进度和网页发起的回复。实时推送漏掉最终回复时，网页会从历史中补齐。
-- 每条新消息可以选用本机 Codex 提供的模型。
-- 支持 Markdown、LaTeX 公式、Mermaid 图表，在手机上也能查看宽表格和长代码。
-- 开启文件下载后，Codex 回复里的本机项目文件链接可以在浏览器保存。下载只读取项目目录里的普通文件。
+用自己的 CPR / RS API Key 登录，在手机或电脑浏览器新建、搜索和继续对话。Windows 上的 Codex 负责运行每一轮，模型请求使用登录时选择的节点和 Key。浏览器可以换模型、看流式回复、停止当前轮次、改标题和归档。
 
-普通 ChatGPT 标签页可以读取[官方导出的历史](https://help.openai.com/articles/7260999)：选择 ZIP 或其中的 conversations JSON 文件，即可在网页里搜索对话标题、查看文字消息。文件只在当前页面读取，刷新或点「清除导入」即移除，不会上传到桥接服务器。导入是历史快照；如需继续原对话，请点「到官网继续」，登录仍在 ChatGPT 官网完成。
+基于 [fzuKilo/chat-context-bridge](https://github.com/fzuKilo/chat-context-bridge/tree/9bb63656c91881289ba0d04b1ad8e060a1736795) 的 MIT 许可版本开发。保留原作者[许可证](LICENSE)。这是自托管项目，与 OpenAI 官方服务无隶属关系。
 
-## 部署
+## 本机演示
 
-需要一台已登录 [Codex CLI](https://github.com/openai/codex) 的 Mac，以及一台安装了 OpenSSH、systemd、Nginx 和 Node.js 的 Linux 服务器。建议使用仍受支持的 Node.js LTS 版本。为服务器准备域名和 HTTPS 证书。把下面的桥接地址替换成自己的域名。
+需要 Node.js 22.14 以上和支持 `isolatedDynamicTools` 的 Codex。Windows 上实测 Node.js 22.21.0 与桌面版自带的 Codex 0.180.0-alpha.5。旧版 CLI 0.164.0 无法确认工具隔离，Key 模式会在生成前停止。可用 `BRIDGE_CODEX` 或配置中的 `codex` 字段指定绝对可执行文件路径，Windows 需指向 `codex.exe`。
 
-浏览器通过 HTTPS 访问服务器，服务器再通过仅绑定回环地址的反向 SSH 隧道访问 Mac：
+- Windows 交付包自带浏览器资源，解压后双击 `demo.cmd`。源码目录首次运行先执行 `npm ci`。
+- 打开 [http://127.0.0.1:18741/](http://127.0.0.1:18741/)。先进入演示 A，再退出进入演示 B，对比两组历史。演示账号是共用的临时样例，请勿输入隐私内容。
+- 演示经过真实的本机 Codex，模型由回环地址上的模拟服务回答。无需真实 Key，不向生产节点发送请求。演示记录在内存中，重启即清空。
+- Windows 双击 `stop.cmd` 或在启动窗口按 Ctrl+C 可以停止服务。停止前请等正在生成的回复结束。自定义端口时传入同一端口。
 
-~~~text
-浏览器 → Nginx /chat-bridge/ → Linux 127.0.0.1:18731
-                                 ↓
-                       Linux 127.0.0.1:18732 → Mac 127.0.0.1:18732 → Codex
-~~~
+```powershell
+npm run demo
+npm run stop
+```
 
-只向你信任的人提供网站登录信息。登录后可以查看配置范围内的项目和对话。服务本身不保存聊天副本；运行它的服务器仍然会转发聊天内容。默认只开放所选项目，文件只读。
+## 网页操作
 
-### 1. 在 Mac 准备隧道和配置
+- 在左侧点「新聊天」。点输入框右侧的模型名称选择模型，左侧「＋」里的常用提示只会填入草稿。
+- 按 **Enter 发送**，按 **Shift + Enter 换行**。也支持 Ctrl / ⌘ + Enter 或点向上箭头。中文输入法确认候选词时不会发送。生成时同一位置会显示停止按钮。
+- 点左上角的放大镜或按 Ctrl / ⌘ + K，在最近聊天和已归档之间切换。用方向键选择匹配项，按 Enter 打开，Esc 关闭搜索。Ctrl / ⌘ + Shift + O 回到新聊天。
+- 对话右上角的「…」可以改标题和归档。左侧「最近聊天」旁的下拉箭头可以切换到归档列表。左下角账号菜单支持切换深浅色和退出。手机从左上角展开侧栏。
+- 浏览器只把深浅色偏好写入本地存储。未发送的草稿在当前页面按聊天保留，刷新或关闭页面前请自行保存。
 
-克隆本仓库，进入项目目录。在仓库外创建配置目录。
+## 配置正式站点
 
-~~~sh
-MAC_STAGE="$HOME/.config/chat-context-bridge/setup"
-mkdir -p "$MAC_STAGE"
-chmod 700 "$MAC_STAGE"
-cp deploy/agent.env.example "$MAC_STAGE/agent.env"
-ssh-keygen -t ed25519 -N '' -f "$MAC_STAGE/tunnel" -C chat-context-bridge
-printf 'restrict,port-forwarding,permitlisten="127.0.0.1:18732" %s\n' \
-  "$(cat "$MAC_STAGE/tunnel.pub")" > "$MAC_STAGE/authorized_keys"
-~~~
+1. 复制 `bridge.keys.example.json` 为 `bridge.keys.local.json`。填写专用 HTTPS 来源和批准接入的节点。配置中无需填写任何用户 Key。示例域名仅为占位。
+2. 在本机执行 `node key/main.mjs --check`，验证配置和隔离能力。这个命令不验证远端账号或真实用量。Node 22 对内置 SQLite 会显示实验性提示。
+3. 参考 [VMR 中转与回退](deploy/vmr/README.md) 核实域名、TLS、入口、隧道和上游鉴权。请勿把个人模式或官方 app-server 端口暴露在公网。
+4. 关闭占用同一端口的本机演示，运行 `npm start` 或 `start.cmd`，保持 Windows 和专用 SSH 隧道在线。浏览器从配置的 HTTPS 域名访问。正式模式会拒绝 Host 或 Origin 不匹配的请求。
 
-生成两次随机值，各用于不同的配置项：
+| 配置项 | 含义 |
+| --- | --- |
+| `origin` | 浏览器实际使用的 HTTPS 来源，可带端口，不含路径。使用独立域名根路径。 |
+| `port` | Windows 回环监听端口，默认 18741。 |
+| `concurrency` | 整机同时运行的最大轮次数，允许 1 到 16，默认 4。每把 Key 同时只运行一轮。 |
+| `providers[].id` | 稳定的节点标识，参与历史归属计算。不要重新分配给其他节点。 |
+| `providers[].label` | 登录页显示的节点名称。 |
+| `providers[].baseUrl` | 可信的 HTTPS 接口根地址，必须以 `/v1` 结尾。浏览器不能自选其他地址。 |
+| `providers[].models` | 可选的文本模型白名单，与该 Key 获得的模型列表取交集。建议正式配置时指定。 |
+| `providers[].defaultModel` | 可选的默认模型。不在可用列表时使用列表首项。 |
 
-~~~sh
-openssl rand -hex 32
-openssl rand -hex 32
-~~~
+上游需要支持 Bearer 鉴权、`GET /v1/models` 和流式 `POST /v1/responses`。匿名访问模型列表必须返回 401 或 403。若该列表公开，桥接会拒绝登录。正式启用前还需确认节点确实拒绝无效或已停用的 Key。
 
-第一项是 Mac 与服务器共用的 `BRIDGE_LINK_KEY`，第二项是浏览器登录密码 BRIDGE_WEB_PASSWORD。不要把它们提交到 Git。
+## 会话与计费边界
 
-编辑 `MAC_STAGE` 目录下的 `agent.env`。填入服务器的 SSH 主机名、要开放的绝对项目路径，以及 node 和 codex 的绝对路径（可用 `command -v` 查找）。用同一个 Mac 用户登录 Codex CLI。把生成的 `authorized_keys` 传给服务器管理员；它只包含公钥和端口限制。私钥 `tunnel` 保留在 Mac 上。
+- 历史按 **节点 ID 和完整 Key** 的 HMAC-SHA256 值归属。同节点同 Key 在多设备共享历史，换 Key 或换节点会进入独立空间。页面显示的是站内标识。改名、归档、历史、模型、实时流和停止操作均在服务端核对归属。
+- 登录时和每轮发送前向所选节点重新核对 Key。浏览记录时最多缓存验证结果 60 秒。网页提交时会固定当前显示的模型。模型下架时需要手动重选。模型费与限额以节点实际记账为准，桥接不维护另一份额度。没有回退到管理员个人账号的路径。
+- 每轮使用独立临时目录、空工作区和无工具模式。仅为文字对话提供服务。不会共享桌面线程，不可操作本机文件、终端、浏览器或 MCP 工具。若 Codex 无法确认隔离策略，不发起模型请求。
+- 上下文取同一对话最近已完成的完整问答，最多 64 轮、合计 96,000 个 UTF-16 单元。更早历史可向上翻页。单条输入上限 12,000，单次回复上限约 80,000，运行上限 15 分钟。超时或中断的内容可查阅，不自动带入下轮。
+- 同一发送编号重复提交只返回原回执。断开网页不会自动取消生成，退出登录也不会撤销已经发出的模型请求。先点停止，再退出，可减少后续消耗。节点限流或模型列表掉线时，只要本地登录仍有效，就可以停止自己的当前轮次。上游已接收的请求仍可能计费。服务重启后中断的任务不会自动重放。重新手动发送新一轮仍可能产生费用。
 
-### 2. 在 Linux 安装服务
+## 隐私、数据和备份
 
-服务器也需要一份本仓库。在项目目录运行 `npm ci`，生成由本站提供的浏览器资源。
+原始登录 Key 仅用于服务内存中的会话和本轮 Codex 子进程的模型认证环境变量。登录凭据不会写入会话表、URL、桥接日志或浏览器本地存储。站点用 HttpOnly、SameSite=Strict、Secure 的会话 Cookie，正式登录最长 8 小时。请勿将其他秘密粘贴进聊天正文。
 
-~~~sh
+正式模式会在本机保存**明文聊天记录**。Windows 数据目录为当前用户的 `%LOCALAPPDATA%\CodexWebBridge\key-data`，非 Windows 为 `~/.codex-web-bridge/key-data`。这里只提供应用层按 Key 隔离。拥有机器管理权限的人可以读取本机数据，终止 TLS 的 VMR 和所选模型服务也需要受信任。
+
+备份时先等生成结束，停止桥接后整体备份 `key-data`。同时保护 `history.sqlite`、存在的 WAL 文件和 `owner-id.key`。身份密钥缺失且数据库已存在时服务拒绝重建，避免让原记录失去归属。不要覆盖实时数据库或回退上游新增消费。
+
+## 源码验证
+
+```powershell
 npm ci
-WEB_STAGE="$HOME/.config/chat-context-bridge/setup"
-mkdir -p "$WEB_STAGE"
-chmod 700 "$WEB_STAGE"
-cp deploy/web.env.example "$WEB_STAGE/web.env"
-~~~
+npm test
+npm run test:codex
+npm run test:personal
+npm run test:phone
+npm run bench:stream
+npm run release
+```
 
-在 `web.env` 里填入实际的 HTTPS 地址（仅协议、域名与可选端口，不带 `/chat-bridge/`）、共用的 `BRIDGE_LINK_KEY` 和单独的网站密码。把 Mac 生成的 `authorized_keys` 放进同一目录。
+`npm test` 验证本地接口、归属、恢复、过期、实时流和转发后的请求。 `npm run test:codex` 启动真实 Codex 与回环模拟节点，验证两把合成 Key 的认证头、上下文、重启、换模型、中止和 HTTP 401、402、429、503 错误处理。 `npm run bench:stream` 对比相同快照的序列化流量。以上都不需要生产账号。
 
-在安装前，参照 [OpenSSH 示例](deploy/sshd-match.conf)，对专用账号 `chatbridge` 只开放指定的反向端口。在 Ubuntu 等已启用 `sshd_config.d` 的系统上，可以复制示例，然后检查配置并重载：
+`npm test` 还用 jsdom 对实际页面脚本发送模拟键盘和流式事件。它验证界面状态，不测真实浏览器帧率。`npm run test:personal` 使用临时 Codex 主目录和回环模型，检查新建、接续、中止、模型和思考强度、桌面占用、明确创建副本以及释放后继续。
 
-~~~sh
-sudo install -m 0644 deploy/sshd-match.conf /etc/ssh/sshd_config.d/60-chat-context-bridge.conf
-sudo sshd -t
-sudo systemctl reload ssh
-~~~
+可选的 `npm run test:relay` 需要本机 OpenSSL 1.1.1 以上版本。测试使用一次性证书和两个回环监听，验证 HTTPS 转发后的登录、会话隔离和首段回复。它不会安装证书或连接实际 VMR。
 
-运行安装脚本。在 HTTPS 站点的 `server` 区块中加入 [Nginx 路由示例](deploy/nginx-location.conf)，再检查并重载。
+## 手机工作台（仅源码）
 
-~~~sh
-sudo bash deploy/install-server.sh "$WEB_STAGE"
-sudo nginx -t
-sudo systemctl reload nginx
-~~~
+手机与个人工作台使用相同的全项目目录。手机单独配对，浏览与控制分开。见[配对、使用和停止](phone/README.md)。本机已有项目使用电脑上的 Codex 账号和额度，CPR / RS Key 模式继续隔离，不提供本机项目。
 
-安装脚本使用 `/usr/bin/node`。若服务器上的 Node.js 位于其他路径，请先调整 [systemd 配置](deploy/chat-context-bridge.service)的 `ExecStart`。安装脚本不会修改服务器已有站点或 SSH 配置。
+## 个人项目模式（仅源码）
 
-### 3. 启动 Mac 桥接
+个人模式在 127.0.0.1 上运行，使用本机 Codex 账号和额度。可以继续桌面原有聊天。请勿公开这个端口或分享配对文件。Key 版 ZIP 不含个人模式服务和以下脚本。
 
-在 Mac 上先通过正常的 SSH 登录核对服务器主机指纹，让系统记录主机密钥。然后在 `MAC_STAGE` 目录创建 `网站登录.txt`，填写自己的地址和密码，格式如下：
+| 目的 | 启动 | 端口 | 停止 |
+| --- | --- | --- | --- |
+| 浏览本机项目，文件只读 | [local-projects.cmd](local-projects.cmd) | 18731 | [stop-local-projects.cmd](stop-local-projects.cmd) |
+| 在独立示例目录里练习写入 | [playground.cmd](playground.cmd) | 18733 | [stop-playground.cmd](stop-playground.cmd) |
+| 选择一个允许写入的项目 | [edit-project.cmd](edit-project.cmd) | 18735 | [stop-edit-project.cmd](stop-edit-project.cmd) |
 
-~~~text
-地址：https://bridge.example.com/chat-bridge/
-账号：bridge
-密码：<你生成的网站密码>
-~~~
+打开对应的 `http://127.0.0.1:端口/`，从启动窗口显示的 `%LOCALAPPDATA%\CodexWebBridge\pair-端口.txt` 复制配对码。每次重启都会更换配对码，停止会中断该桥接正在生成的回复。
 
-在 Mac 的项目目录运行：
+左侧「项目」列出常用目录，「查看全部项目」可以按名称和路径查找其余项目。点一个项目可查看最近五条聊天或继续搜索。页顶的文件夹按钮或输入框左侧的「＋」可切换新聊天项目，右上角的权限按钮可确认具体路径。若旧目录不可用，只能浏览已有记录。
 
-~~~sh
-bash deploy/install-mac.sh "$MAC_STAGE" "$PWD"
-~~~
+输入框右侧显示模型和当前档位。点开后，拖动滑杆或用方向键调整，点面板里的标题切换模型，右上角回转箭头恢复该模型的默认档位。选择对下一条消息生效。按 Key 登录时仅显示节点允许的模型。
 
-打开自己域名下的 `/chat-bridge/`，使用账号 `bridge` 和网站密码登录。Mac 必须保持在线，才能查看与继续对话。桥接会在下次登录 Mac 后自动启动。
+个人模式只展示本机 Codex 报告支持的选项。6.3 Astra 的滑杆从左到右是低、中、高、极高、最高、Ultra。Ultra 支持自动委派任务。点独立的 ∞ 按钮进入 Persistent，适合持续处理长任务。再点一次回到原档位。两种模式都会更快消耗额度，具体执行由本机 Codex 决定，网页桥接单轮仍有一小时上限。
 
-默认使用 `read-only`。如果确实需要让浏览器发起的任务修改项目，在 Mac 的 `agent.env` 中设置 `BRIDGE_SANDBOX=workspace-write`。设置 `BRIDGE_MODE=all` 可以开放当前 Codex 账号的所有项目和聊天。改完后重启本机桥接；配置文件位于 `~/Library/Application Support/ChatContextBridge/agent.env`。
+聊天中连续的工具状态合并成可展开的摘要，异常次数直接显示。
 
-如需下载 Codex 回复中链接的项目文件，在同一配置文件中设置 `BRIDGE_FILE_DOWNLOADS=1`。Mac 需要有 `/usr/bin/python3`。单个文件上限为 64 MB；项目外的路径、符号链接、隐藏文件和常见凭据文件不提供下载。
+默认在原对话发送。桌面 Codex 可能在一轮完成后继续占用它。在桌面关闭这条对话可以让它释放。网页检测到占用时会保留草稿，Enter 只检查状态。可以等提示释放后手动发送，也可以明确选择以下操作。
 
-桌面 Codex 有时会在一轮结束后继续持有打开的对话。此时网页会保留输入；关闭桌面里的原对话待其释放后，可发送到原对话。也可在网页明确选择基于已完成轮次的副本。
+- **释放后发送**。保持本页打开，网页检测到释放并复核聊天、项目权限和模型选择后，在原对话尝试发送一次。网页在后台时会等你返回。取消等待或切换聊天会停止待发并保留当前页面的草稿。刷新、关闭页面或退出登录会丢弃等待和草稿。发送后使用本机 Codex 额度。
+- **立即在副本发送**。取消原对话的等待，从最近已完成的一轮新建副本并发送。副本不会包含正在处理的一轮，也不会同步回原对话。还没有已完成轮次时需先等待。
 
-## 开发与维护
+网页不会强制解锁或自行改发副本。发送结果不明确时先检查对话记录，避免重复发送。
 
-- 运行 `npm ci` 安装锁定版本的 markdown-it、KaTeX、Mermaid 和 zip.js，并将浏览器资源复制到 `public/`。渲染和导入在浏览器完成，不依赖第三方 CDN。
-- Linux 服务名为 `chat-context-bridge.service`，配置位于 `/etc/chat-context-bridge.env`。Mac 的启动项为 `com.local.chat-context-bridge`。
-- `test/` 里的集成脚本需要可用的 Codex CLI；运行前检查各脚本参数，部分测试会新建测试对话并调用模型。
-
-项目使用 [MIT 许可证](LICENSE)。浏览器依赖使用各自的许可证，安装后可在 `public/` 查看。
+手动限定只读目录可执行 `npm run personal -- --workspace D:\Projects\Example`。上游原文见 [UPSTREAM.md](UPSTREAM.md)。

@@ -1,0 +1,27 @@
+# Only for a VMR HTTPS entry which currently switches TCP by TLS SNI.
+# Keep all existing listeners, default backends and SNI rules. Add the
+# following three lines in the existing TCP frontend as needed. Do not
+# duplicate an existing ClientHello inspection rule.
+#
+#    tcp-request inspect-delay 5s
+#    tcp-request content accept if { req.ssl_hello_type 1 }
+#    use_backend be_codex_key_sni if { req.ssl_sni -i chat.example.com }
+#
+# Also include the be_codex_key_web backend from haproxy-http.cfg.example.
+# The extra port below is loopback-only and must be free before activation.
+
+backend be_codex_key_sni
+    mode tcp
+    retries 0
+    timeout connect 4s
+    timeout server 90s
+    server codex_tls 127.0.0.1:18743 send-proxy-v2
+
+frontend fe_codex_key_tls
+    mode http
+    bind 127.0.0.1:18743 accept-proxy ssl crt /etc/haproxy/certs/chat.example.com.pem ssl-min-ver TLSv1.2 alpn h2,http/1.1
+    no log
+    timeout client 90s
+    timeout http-request 15s
+    http-request deny unless { hdr(host) -i chat.example.com chat.example.com:443 }
+    default_backend be_codex_key_web

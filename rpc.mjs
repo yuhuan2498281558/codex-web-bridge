@@ -1,15 +1,58 @@
 import { spawn } from 'node:child_process';
 import { EventEmitter } from 'node:events';
+import { existsSync, readdirSync, statSync } from 'node:fs';
+import { delimiter, isAbsolute, join } from 'node:path';
+
+// An npm .cmd shim requires a shell on Windows. Resolve a native binary instead,
+// including when node is started outside an interactive Codex terminal.
+export function resolveCodex(explicit, env = process.env) {
+  if (explicit && explicit !== 'codex') {
+    if (!isAbsolute(explicit) || !existsSync(explicit) || !statSync(explicit).isFile()
+        || (process.platform === 'win32' && !/\.exe$/i.test(explicit))) {
+      throw new Error('请将 BRIDGE_CODEX 指向本机 Codex 可执行文件的绝对路径（Windows 需要 codex.exe）。');
+    }
+    return explicit;
+  }
+  if (process.platform !== 'win32') return 'codex';
+  const dirs = (env.PATH || '').split(delimiter).map(s => s.replace(/^"|"$/g, '')).filter(isAbsolute);
+  const choices = [env.CODEX_APP_RUNTIME_CLI_PATH, ...dirs.map(dir => join(dir, 'codex.exe'))];
+  if (env.LOCALAPPDATA) {
+    const desktop = join(env.LOCALAPPDATA, 'OpenAI', 'Codex', 'bin');
+    try {
+      const installed = readdirSync(desktop).map(name => join(desktop, name, 'codex.exe'))
+        .filter(existsSync).sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs);
+      choices.push(...installed);
+    } catch { /* CLI-only installation */ }
+  }
+  if (env.APPDATA) dirs.push(join(env.APPDATA, 'npm'));
+  const arch = process.arch === 'arm64' ? 'aarch64' : 'x86_64';
+  for (const dir of dirs) {
+    const root = join(dir, 'node_modules', '@openai', 'codex');
+    for (const pkg of [join(root, 'node_modules', '@openai', 'codex-win32-' + process.arch), root]) {
+      for (const bin of ['bin', 'codex']) {
+        choices.push(join(pkg, 'vendor', arch + '-pc-windows-msvc', bin, 'codex.exe'));
+      }
+    }
+  }
+  const binary = choices.find(file => file && isAbsolute(file) && /\.exe$/i.test(file) && existsSync(file));
+  if (!binary) throw new Error('未找到 codex.exe。请安装 Codex CLI，或配置 BRIDGE_CODEX。');
+  return binary;
+}
+
+function childEnvironment() {
+  // Do not convey the parent chat's desktop bindings or bridge secrets to a child.
+  return Object.fromEntries(Object.entries(process.env).filter(([name]) =>
+    !/^BRIDGE_/i.test(name) && !/^CODEX_(?:MCP_PARENT_|APP_TOOLS_|THREAD_ID$|SESSION_ID$|TOOL_CALL_ID$|INTERNAL_ORIGINATOR_OVERRIDE$|PERMISSION_PROFILE$)/i.test(name)));
+}
 
 export class Codex extends EventEmitter {
-  constructor(binary, cwd) {
+  constructor(binary, cwd, env = childEnvironment()) {
     super();
     this.pending = new Map();
     this.counter = 0;
     this.closed = false;
     this.process = spawn(binary, ['app-server', '--stdio'], {
-      cwd, stdio: ['pipe', 'pipe', 'ignore'],
-      env: Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('BRIDGE_'))),
+      cwd, windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'], env,
     });
     let chunks = [], bytes = 0;
     this.process.stdout.on('data', chunk => {
@@ -33,10 +76,11 @@ export class Codex extends EventEmitter {
 
   async initialize() {
     const initialized = await this.call('initialize', {
-      clientInfo: { name: 'chat_context_bridge', title: '对话接续', version: '1.0.0' },
+      clientInfo: { name: 'codex_web_bridge', title: 'Codex 远程工作台', version: '1.5.0' },
       capabilities: { experimentalApi: true },
     });
     this.codexHome = initialized.codexHome;
+    this.version = initialized.userAgent?.match(/\/(\d+\.\d+\.\d+[-.\w]*)/)?.[1];
     this.send({ method: 'initialized' });
     return this;
   }
@@ -60,7 +104,7 @@ export class Codex extends EventEmitter {
       const entry = this.pending.get(message.id);
       this.pending.delete(message.id);
       clearTimeout(entry.timer);
-      if (message.error) entry.reject(new Error(message.error.message));
+      if (message.error) entry.reject(Object.assign(new Error(message.error.message), { rpcCode: message.error.code }));
       else entry.resolve(message.result);
     }
   }

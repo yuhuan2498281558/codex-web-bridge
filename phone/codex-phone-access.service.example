@@ -1,0 +1,14 @@
+[Unit]
+Description=Allow only the paired Codex HTTPS listener on VMR
+After=site-firewall.service codex-phone.service
+BindsTo=codex-phone.service
+PartOf=codex-phone.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -ec '/usr/sbin/iptables -w 5 -C SITE-INBOUND -i eth0 -d 192.0.2.10/32 -p tcp --dport 35445 -m conntrack --ctstate NEW -m comment --comment codex-phone-https -j ACCEPT 2>/dev/null || /usr/sbin/iptables -w 5 -I SITE-INBOUND 1 -i eth0 -d 192.0.2.10/32 -p tcp --dport 35445 -m conntrack --ctstate NEW -m comment --comment codex-phone-https -j ACCEPT'
+ExecStop=-/usr/sbin/iptables -w 5 -D SITE-INBOUND -i eth0 -d 192.0.2.10/32 -p tcp --dport 35445 -m conntrack --ctstate NEW -m comment --comment codex-phone-https -j ACCEPT
+
+[Install]
+WantedBy=codex-phone.service

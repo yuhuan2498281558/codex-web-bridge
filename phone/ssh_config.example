@@ -1,0 +1,11 @@
+# Store the edited file outside the repository. The launcher supplies -R.
+Host codex-phone
+    HostName phone.example.com
+    User codex-phone
+    Port 22
+    IdentityFile ~/.ssh/codex-phone
+    IdentitiesOnly yes
+    StrictHostKeyChecking yes
+    BatchMode yes
+    ForwardAgent no
+    RequestTTY no

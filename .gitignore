@@ -21,3 +21,22 @@ authorized_keys
 *.key
 *.log
 __pycache__/
+playwright-report/
+test-results/
+*.local.json
+*.local.txt
+dist/
+*.pfx
+*.p12
+*.ppk
+*.spki
+*.sqlite
+*.sqlite-*
+pair-*.txt
+phone-running.txt
+key-data/
+ssh_config
+# Site-specific relay files. Only their .example templates belong in Git.
+/phone/haproxy.cfg
+/phone/codex-phone-access.service
+/phone/codex-phone-cert.path

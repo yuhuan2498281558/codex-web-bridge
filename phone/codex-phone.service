@@ -1,0 +1,26 @@
+[Unit]
+Description=Paired Codex phone HTTPS relay
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=notify
+ExecStartPre=/usr/sbin/haproxy -c -f /etc/codex-phone/haproxy.cfg
+ExecStart=/usr/sbin/haproxy -Ws -f /etc/codex-phone/haproxy.cfg
+ExecReload=/usr/sbin/haproxy -c -f /etc/codex-phone/haproxy.cfg
+ExecReload=/bin/kill -USR2 $MAINPID
+Restart=on-failure
+RestartSec=8s
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+ProtectKernelModules=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+LimitNOFILE=2048
+
+[Install]
+WantedBy=multi-user.target
