@@ -373,6 +373,7 @@ test('phone opens a fresh chat, preserves cancelled draft and sends once with th
   assert.equal(input.value,'新的问题');
   assert.equal(requests.length,0);
   key();
+  el('project-write').checked=true; // A hidden checkbox must never grant write access.
   el('confirm-ok').click();
   await until(()=>el('messages').textContent.includes('已收到'));
   assert.equal(requests.length,1);
@@ -501,7 +502,7 @@ test('phone keeps effort and model lists in one modal and retains project search
     assert.ok(el('model-sheet').open && el('model-sheet').contains(el('model-options')));
     assert.equal(el('model').getAttribute('aria-controls'),'model-sheet');
     assert.ok(!el('model-options').classList.contains('above'));
-    assert.ok(el('draft-mode').hidden);
+    assert.equal(el('draft-mode'),null);
   };
   centered();
   el('effort-infinity').click();
@@ -586,7 +587,7 @@ test('visual-only keyboard changes track scrolling without moving a zoomed viewp
   assert.equal(doc.body.style.getPropertyValue('--mobile-top'),'22px');
 });
 
-test('new chat mode can only send read-only even if this project supports writing',async t=>{
+test('new chat has no mode switch and cancelling a write grant restores read-only',async t=>{
   const {el,doc,type,key,requests}=await setup(t,{handset:true,mobile:true,canWrite:true});
   await until(()=>!el('model').disabled);
   type('整理一下项目');
@@ -595,22 +596,27 @@ test('new chat mode can only send read-only even if this project supports writin
   el('project-write').checked=true;
   el('confirm-cancel').click();
   el('model').click();
-  const chat=doc.querySelector('#draft-mode [data-mode=chat]');
-  chat.click();
-  assert.equal(chat.getAttribute('aria-pressed'),'true');
+  assert.ok(el('model-sheet').open);
+  assert.equal(doc.querySelector('#draft-mode,[data-mode="chat"],[data-mode="work"]'),null);
+  el('model-current').click();
+  assert.ok(!el('model-choices').hidden);
   el('model-done').click();
   key();
-  assert.ok(el('confirm-access').hidden && !el('project-write').checked);
-  assert.match(el('confirm-info').textContent,/此聊天只读/);
-  el('project-write').checked=true;
+  assert.ok(!el('confirm-access').hidden && !el('project-write').checked);
+  assert.match(el('confirm-info').textContent,/默认只读/);
   el('confirm-ok').click();
   await until(()=>el('messages').textContent.includes('已收到'));
   assert.equal(requests[0].access,'read-only');
   assert.equal(requests.length,1);
 });
 
-test('work mode needs a fresh explicit checkbox for project access',async t=>{
+test('paired desktop model menu has no mode switch and writing requires an explicit checkbox',async t=>{
   const {el,type,key,requests}=await setup(t,{handset:true,canWrite:true});
+  await until(()=>!el('model').disabled);
+  el('model').click();
+  assert.ok(!el('model-options').hidden);
+  assert.equal(el('draft-mode'),null);
+  el('model').click();
   type('新建一条工作对话');
   key();
   assert.ok(!el('confirm-access').hidden && !el('project-write').checked);

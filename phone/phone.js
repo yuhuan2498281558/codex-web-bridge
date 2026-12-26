@@ -3,7 +3,7 @@
 Object.assign(window.handset, (() => {
   let home, more, permissionAction, pending, caption, projectTitle, files, destination, all, pin, pinned, sheet, dialogIntent;
   let access = '', delivery, failedId, returnToWait;
-  let draftMode = 'work', greeting, subheading;
+  let greeting, subheading;
   const active = () => Boolean(state.id && phone.controlled === state.id && state.details?.ready && !state.details.archived);
   const waiting = () => active() && delivery?.id === state.id && ['waiting','sending'].includes(delivery.phase);
   const accessNames = { 'read-only':'只读', 'workspace-write':'项目可写', 'danger-full-access':'完整访问', 'copy-only':'仅限只读副本' };
@@ -174,16 +174,6 @@ Object.assign(window.handset, (() => {
       dialog.classList.toggle('from-keyboard',openedWithKeyboard ?? keyboard());
       openedWithKeyboard=undefined;
     },true);
-    panel.prepend($('draft-mode'));
-    for (const button of $('draft-mode').children) {
-      button.onclick=()=>{
-        if (!isNew() || state.pending) return;
-        draftMode=button.dataset.mode;
-        for (const item of $('draft-mode').children) item.setAttribute('aria-pressed',String(item===button));
-        draw();
-        fitMenu();
-      };
-    }
     // In the centered dialog only the list scrolls. Keep the active choice in view.
     $('model-list').addEventListener('focusin',event=>{
       if (dialog.open) event.target.scrollIntoView?.({block:'nearest'});
@@ -312,7 +302,7 @@ Object.assign(window.handset, (() => {
     dialogIntent = {action,id:state.id,generation:state.generation,text:$('prompt').value,files:phone.attachmentKey(),...extra};
     $('confirm-heading').textContent = heading;
     $('confirm-title').textContent = action==='create'?root().label:state.details.title;
-    show($('confirm-access'),action==='create' && draftMode==='work' && Boolean(root()?.canCreateWritable));
+    show($('confirm-access'),action==='create' && Boolean(root()?.canCreateWritable));
     $('project-write').checked=false;
     const count=phone.selectedFiles().length;
     $('confirm-info').textContent = description + (count && (action!=='select' || extra.andSend) ?
@@ -329,7 +319,7 @@ Object.assign(window.handset, (() => {
         intent.text!==$('prompt').value || intent.files!==phone.attachmentKey()) return;
     if (action==='create') {
       if (isNew() && intent.project===state.start && intent.root===state.root) {
-        const write=draftMode==='work' && root()?.canCreateWritable && $('project-write').checked;
+        const write=root()?.canCreateWritable && !$('confirm-access').hidden && $('project-write').checked;
         void submit('create',write ? 'workspace-write':'read-only');
       }
     } else if (action==='select') void change('select',intent);
@@ -394,7 +384,6 @@ Object.assign(window.handset, (() => {
     const catalog=!state.id && !project && !fresh;
     show($('phone-search'),fresh || Boolean(project));
     show($('theme'),fresh);
-    show($('draft-mode'),fresh);
     show(projectTitle,Boolean(project));
     if (project) projectTitle.querySelector('span').textContent=project.name;
     show($('catalog-title'),catalog);
@@ -439,7 +428,7 @@ Object.assign(window.handset, (() => {
     destination.disabled=all.disabled=state.pending || !state.ready;
     phone.sidebarState();
     const project=group(state.start)?.name || '选择项目';
-    destination.querySelector('span').textContent=(draftMode==='chat' ? '只读 · ' : '')+project;
+    destination.querySelector('span').textContent=project;
     destination.setAttribute('aria-label','选择项目，当前为'+project);
     destination.title=root()?.label || '选择项目';
     show(destination,fresh);
@@ -459,8 +448,7 @@ Object.assign(window.handset, (() => {
     $('composer').classList.toggle('phone-editing',editable || fresh);
     $('prompt').disabled=!(editable || fresh) || !state.ready || (state.running && !own);
     $('prompt').readOnly=Boolean(state.pending || hold);
-    $('prompt').placeholder=hold ? '正在等待电脑释放对话' : state.running ? '补充指令' :
-      fresh && draftMode==='chat' ? '询问 Codex（只读）' : '询问 Codex';
+    $('prompt').placeholder=hold ? '正在等待电脑释放对话' : state.running ? '补充指令' : '询问 Codex';
     $('model').disabled ||= Boolean(hold);
     $('tools').disabled ||= Boolean(hold || $('prompt').disabled);
     phone.renderAttachments();
@@ -489,7 +477,7 @@ Object.assign(window.handset, (() => {
     if (creating && !choice) {
       if(phone.waitingThread || state.runningThread) return note('请先完成正在运行或等待发送的消息。');
       return ask('create','在「'+group(state.start).name+'」新建聊天？',
-        (draftMode==='chat' ? '此聊天只读' : '默认只读')+'，使用电脑上的 Codex 额度。确认后发送第一条消息，此设备可控制这条新对话 1 小时。','新建并发送',
+        '默认只读，使用电脑上的 Codex 额度。确认后发送第一条消息，此设备可控制这条新对话 1 小时。','新建并发送',
         {project:state.start,root:state.root});
     }
     if (!creating && !active()) return authorize(true);

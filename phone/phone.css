@@ -114,21 +114,6 @@
 .phone #model { gap: 5px; font-size: 14px; color: var(--ink); min-height: 36px }
 .phone .is-running.has-steer #send { display: inline-flex }
 .phone #codex .has-steer #stop { grid-area: model; background: var(--bubble); color: var(--ink); margin-right: 6px }
-.phone #draft-mode {
-  flex: none; position: relative; isolation: isolate; display: flex; margin: 0 auto 12px;
-  width: 172px; height: 38px; background: var(--bubble); padding: 3px; border-radius: 30px;
-}
-.phone #draft-mode::before {
-  content: ""; position: absolute; inset: 3px auto 3px 3px; width: calc(50% - 3px);
-  background: var(--paper); border-radius: inherit; box-shadow: 0 1px 3px #00000009;
-  transition: transform .23s var(--ease); z-index: -1;
-}
-.phone #draft-mode:has([data-mode=work][aria-pressed=true])::before { transform: translateX(100%) }
-.phone #draft-mode button {
-  flex: 1; min-height: 0; justify-content: center; border-radius: inherit; padding: 0;
-  font-size: 14px; background: none; color: var(--soft);
-}
-.phone #draft-mode [aria-pressed=true] { color: var(--ink); font-weight: 500 }
 .phone #confirm-access { display: flex; align-items: center; gap: 8px; font-size: 14px; padding: 4px 0 14px }
 .phone #confirm-access input { width: 19px; height: 19px; margin: 0; accent-color: #0069c7 }
 .phone .output-link { padding: 0; display: inline; font-size: inherit; line-height: inherit; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; text-align: left; overflow-wrap:anywhere; max-width: 100% }
@@ -438,11 +423,6 @@
     background: transparent; border: 0; border-radius: 0; box-shadow: none; overflow: hidden;
     transition: none; scale: 1; translate: 0;
   }
-  #model-sheet #draft-mode {
-    position: absolute; inset: calc(10px + var(--safe-top)) 0 auto; margin: 0 auto;
-    background: var(--active); height: 44px; padding: 4px;
-  }
-  #model-sheet #draft-mode::before { inset: 4px auto 4px 4px; width: calc(50% - 4px) }
   #model-sheet #effort-panel {
     flex: none; width: var(--picker-width); --knob: 48px; --rail-height: 48px;
     display: flex; flex-direction: column; align-items: stretch; gap: 0;
@@ -495,7 +475,6 @@
     .phone #model-sheet #model-options {
       padding-block: calc(50px + var(--safe-top)); justify-content: safe center; overflow-y: auto;
     }
-    #model-sheet #draft-mode { top: calc(4px + var(--safe-top)); height: 40px }
     #model-sheet #model-done { top: calc(2px + var(--safe-top)) }
     #model-sheet #model-choices {
       display: block; min-height: 108px; overflow-y: auto; overscroll-behavior: contain; scroll-padding-top: 44px;
