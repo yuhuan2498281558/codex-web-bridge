@@ -29,7 +29,9 @@
 .station #qr.unavailable { opacity:.18; filter:blur(4px) }
 .station #origin { font-size:13px; max-width:100%; overflow-wrap:anywhere; color:var(--muted); text-underline-offset:3px }
 .station #copy { margin-top:6px; font-size:13px; padding:7px 16px }
-.station #digits:not(:empty) { margin-top:12px; font:600 28px/1.4 ui-monospace,Consolas,monospace; letter-spacing:.06em }
+.station .pair-value:not([hidden]) { display:flex; align-items:center; gap:8px 14px; flex-wrap:wrap; margin-top:12px }
+.station #digits { font:600 28px/1.4 ui-monospace,Consolas,monospace; letter-spacing:.06em; white-space:nowrap }
+.station #copy-digits { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-width:110px; padding:8px 11px; font-size:13px }
 .station #detail,.station #issue,.station footer { font-size:13px; color:var(--muted) }
 .station .actions { margin-top:auto; padding-top:20px }
 .station #primary { background:var(--ink); color:var(--paper); flex:1 }
@@ -69,13 +71,12 @@
 .phone .home { padding-bottom: max(28px, env(safe-area-inset-bottom)) }
 .phone .home #composer { margin-block: 0 auto; padding-top: 10px }
 .phone .home:not(.fresh) .welcome { display: none }
-.phone .project-home #project-home { margin-top: 0 }
 .phone .welcome { display: flex; align-items: center; gap: 10px; text-align: left; margin: 0 0 18px; font-weight: 550; font-size: 24px }
 .phone .welcome > .ico { width: 24px; height: 24px }
 .phone-home h2 { margin: 24px 0 6px; font-size: 13px; font-weight: 500; color: var(--muted) }
 .phone-home button { min-height: 50px; width: 100%; padding: 10px 0; justify-content: start; gap: 13px }
-.phone-home .phone-project, .phone #project-chats .thread { border: 0; border-radius: 14px; padding-inline: 10px; margin-inline: -10px; width: calc(100% + 20px) }
-.phone .phone-project .ico, .phone #project-chats .ico { color: var(--soft); width: 21px; height: 21px }
+.phone-home .phone-project { border: 0; border-radius: 14px; padding-inline: 10px; margin-inline: -10px; width: calc(100% + 20px) }
+.phone .phone-project .ico { color: var(--soft); width: 21px; height: 21px }
 .phone-project span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: left; flex: 1 }
 .phone-project small { font-size: 13px; font-variant-numeric: tabular-nums }
 .phone .phone-project .ico:last-child { width: 14px; color: var(--faint) }
@@ -234,7 +235,8 @@
   .phone .top { padding: 4px 12px; grid-template-columns: 44px 44px minmax(0,1fr) 88px }
   .phone .top .icon-button { border-radius: 50%; color: var(--soft) }
   .phone .top .thread-state > .icon-button, .phone .top #permission { height: 38px; width: 38px }
-  .phone.phone-fresh:not(.side-hidden):has(#sidebar-slot > #sidebar) .top #phone-search { display: none }
+  .phone.phone-fresh:not(.side-hidden):has(#sidebar-slot > #sidebar):not(:has(.project-home)) .top #phone-search { display: none }
+  .phone .project-home .welcome { font-size: 27px; font-weight: 550 }
   .phone .top .phone-project-title { font-size: 17px }
   .phone #codex .entry-row { padding: 8px }
 }
@@ -411,10 +413,13 @@
     margin: 0; font-size: 18px; font-weight: 400; line-height: 1.52; letter-spacing: 0;
     container-type: size;
   }
-  .phone .fresh .welcome > span:first-of-type { display: none }
-  .phone .fresh .mobile-greeting { display: flex; flex-direction: column; gap: 1px; text-align: center; transition: opacity .16s }
+  .phone .fresh:not(.project-home) .welcome > span:first-of-type { display: none }
+  .phone .fresh:not(.project-home) .mobile-greeting { display: flex; flex-direction: column; gap: 1px; text-align: center; transition: opacity .16s }
+  .phone #codex.project-home .welcome { font-size: 22px; font-weight: 550; gap: 9px }
   .phone .mobile-greeting > :last-child { color: var(--muted) }
-  @container (max-height: 72px) { .phone .fresh .mobile-greeting { display: none } }
+  @container (max-height: 72px) {
+    .phone .fresh:not(.project-home) .mobile-greeting, .phone .project-home .welcome > * { display: none }
+  }
   .phone #codex .entry-row {
     flex: none; padding: 15px 6px 5px; border-radius: 24px;
     grid-template-areas: "prompt prompt prompt prompt" "tools model project action";

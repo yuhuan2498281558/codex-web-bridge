@@ -43,7 +43,9 @@ namespace Workbench
             string name="测试 cache "+Guid.NewGuid().ToString("N");
             var temp=Path.Combine(baseDir,name);
             Assert(!Directory.Exists(temp),"Test directory already exists");
-            var ui=new WorkbenchView();
+            string clipboard=null;
+            var ui=new WorkbenchView(value=>{clipboard=value;});
+            Action copy=()=>ui.Btn("CopyDigits").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             ui.Window.ShowInTaskbar=false;
             ui.Window.ShowActivated=false;
             ui.Window.WindowStartupLocation=WindowStartupLocation.Manual;
@@ -131,25 +133,73 @@ namespace Workbench
                             Capture(ui,output,"online");
                             Assert(ui.Window.Title.EndsWith("已连接"),"Missing connection state from taskbar");
                             Assert(ui.Btn("PairButton").IsEnabled && ui.Btn("Copy").IsEnabled,"Online actions unavailable");
+                            Assert(!ui.Btn("CopyDigits").IsVisible,"Copy available without a code");
+                            var sample=new DeviceState {
+                                slot="phone", inviting="phone", link="online", origin=origin,
+                                code="00123456",seconds=180,pairings=status.pairings
+                            };
+                            ui.Display(sample,"phone",qr,true);
+                            Capture(ui,output,"invite");
+                            Assert(ui.Label("Digits").Text=="0012 3456" && ui.Label("CopyDigitsLabel").Text=="复制配对码","Expected grouped code");
+                            copy();
+                            Assert(clipboard=="00123456" && ui.Label("CopyDigitsLabel").Text=="已复制","Copy lost leading zeros");
+                            sample.seconds=179;
+                            ui.Display(sample,"phone",qr,true);
+                            Assert(ui.Label("CopyDigitsLabel").Text=="已复制","Refresh removed copy confirmation");
+                            clipboard=null;
+                            sample.seconds=0;
+                            ui.Display(sample,"phone",qr,true);
+                            copy();
+                            Assert(clipboard==null && !ui.Btn("CopyDigits").IsVisible,"Copied expired code");
+                            sample.seconds=90;
+                            sample.link="offline";
+                            ui.Display(sample,"phone",qr,true);
+                            copy();
+                            Assert(clipboard==null && !ui.Btn("CopyDigits").IsEnabled,"Copied disconnected code");
+                            sample.link="online";
+                            ui.Display(sample,"web",qr,true);
+                            copy();
+                            Assert(clipboard==null && !ui.Btn("CopyDigits").IsVisible,"Copied different slot");
+                            sample.code="invalid!";
+                            ui.Display(sample,"phone",qr,true);
+                            copy();
+                            Assert(clipboard==null && !ui.Btn("CopyDigits").IsVisible,"Copied malformed code");
+                            Console.WriteLine("PASS grouped codes, clipboard, expiry, invalid data, disconnected and changed slots");
                             foreach(var slot in new[]{"phone","web"})
                             {
                                 var waiting=await bridge.Request(slot,"invite",null);
                                 ui.Display(waiting,slot,qr,true);
                                 Assert(ui.Label("Digits").Text.Length==9,"Bad pairing code display");
+                                copy();
+                                Assert(clipboard==waiting.code,"Expected unformatted pairing code");
                                 helper.StandardInput.WriteLine(waiting.code);
                                 var identifier=await helper.StandardOutput.ReadLineAsync();
                                 var pending=await bridge.Request(slot,"status",null);
                                 Assert(pending.pending==identifier && identifier.Length==8,"Approval request not bound");
                                 ui.Display(pending,slot,qr,true);
+                                Assert(ui.Label("CopyDigitsLabel").Text=="复制编号","Pending code confused with device ID");
+                                copy();
+                                Assert(clipboard==identifier,"Wrong pending device ID copied");
                                 Assert(ui.Btn("CancelPair").IsVisible,"Approval has no cancel action");
                                 var paired=await bridge.Request(slot,"accept",identifier);
                                 Assert(paired.paired==identifier,"Approval failed");
                                 ui.Display(paired,slot,qr,true);
+                                clipboard=null;
+                                copy();
+                                Assert(clipboard==identifier,"Wrong paired device ID copied");
                             }
                             status=await bridge.Request("phone","status",null);
                             Assert(status.pairings.Count==2,"Expected two isolated registrations");
+                            ui.Display(await bridge.Request("web","status",null),"web",qr,true);
                             ui.Display(status,"phone",qr,true);
                             Capture(ui,output,"paired");
+                            Assert(ui.Label("CopyDigitsLabel").Text=="复制编号","Label not reset after switch");
+                            ui.Window.Width=ui.Window.MinWidth;
+                            ui.Window.UpdateLayout();
+                            var copyButton=ui.Btn("CopyDigits");
+                            var right=copyButton.TranslatePoint(new Point(copyButton.ActualWidth,0),ui.Window).X;
+                            Assert(right<ui.Window.ActualWidth-36 && copyButton.ActualWidth>=100,"Copy button overflows narrow window");
+                            ui.Window.Width=832;
                             var cleared=await bridge.Request("web","reset",status.pairings["web"]);
                             Assert(cleared.paired==null && cleared.pairings.ContainsKey("phone"),"Independent revoke failed");
                             ui.Display(cleared,"web",qr,true);

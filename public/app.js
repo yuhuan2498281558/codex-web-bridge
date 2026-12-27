@@ -632,6 +632,7 @@ function controls() {
   $('quick-new').disabled = $('new').disabled;
   $('find').disabled = state.pending || !state.ready;
   $('projects').disabled = $('find').disabled;
+  $('project-search').disabled = $('find').disabled;
   $('archive').disabled = state.pending;
   $('clear-filter').disabled = state.pending;
   $('start-project').disabled = $('find').disabled;
@@ -708,6 +709,7 @@ function projectRows() {
     return item;
   }));
   show($('projects'), items.length < state.projects.length);
+  show($('project-search'), Boolean(state.filter) && !phone);
   show($('clear-filter'), Boolean(state.filter));
   $('clear-filter').title = '取消筛选 · ' + (group(state.filter)?.name || '');
 }
@@ -771,31 +773,13 @@ function threadButton(thread, detailed = false) {
 function projectHome() {
   const project = !state.keyMode && !state.id && state.filter && state.filter === state.start && group(state.filter);
   $('codex').classList.toggle('project-home', Boolean(project));
-  show($('project-home'), Boolean(project));
   const welcome = document.querySelector('.welcome');
   welcome.querySelector('span').textContent = project?.name || '我们先从哪里开始呢？';
+  welcome.title = project?.name || '';
   $('new').setAttribute('aria-current', String(!state.id && !project && state.tab === 'codex'));
   welcome.querySelector('svg').toggleAttribute('hidden', !project);
   if (!phone) $('prompt').placeholder = !project ? '询问 Codex' : root()?.ready ? '在这个项目中新建聊天' : '原目录不可用，仅可查看历史';
-  const list = $('project-chats');
-  list.replaceChildren();
   phone?.home(project);
-  if (!project) return;
-  const loaded = state.listFor === project.id && state.listArchived === state.archived;
-  const count = loaded ? ' · ' + state.total : '';
-  $('project-recent').textContent = (state.archived ? '已归档' : '最近聊天') + count;
-  const previewCount = phone ? 35 : 5;
-  show($('project-more'), loaded && state.total > previewCount);
-  if (!loaded || !state.threads.length) {
-    list.append(make('p', !loaded ? '正在读取聊天…' : state.archived ? '暂无归档聊天' : '这个项目还没有聊天', 'no-results'));
-    return;
-  }
-  for (const thread of state.threads.slice(0, previewCount)) {
-    const button = threadButton(thread);
-    button.prepend(icon('chat'));
-    if (thread.id !== state.runningThread) button.append(make('time', recentTime(thread.updatedAt)));
-    list.append(button);
-  }
 }
 
 function listView() {
@@ -1026,7 +1010,6 @@ async function refreshList(append = false) {
     if (version !== state.listGeneration) return;
     if (state.listFor !== state.filter || state.listArchived !== state.archived) {
       $('threads').replaceChildren(make('p', '读取失败，请点击刷新。', 'no-results'));
-      $('project-chats').replaceChildren(make('p', '读取失败，请点击刷新。', 'no-results'));
     }
     note(error.message);
   }
@@ -1178,7 +1161,7 @@ function assignStart(id) {
 }
 function choose(id, selectProject, receipt) {
   const entry = document.querySelector('.entry-row');
-  // The phone project browser has no composer. Its hidden rect is not a starting position.
+  // Paired layouts keep their own positioning, including the catalog with no composer.
   const moving = !phone && Boolean(id) !== Boolean(state.id) && !document.body.classList.contains('keyboard-open');
   const before = moving && entry.getBoundingClientRect().top;
   const sameThread = receipt && id === state.id;
@@ -1682,7 +1665,7 @@ function openPicker(mode, project = '') {
 }
 
 $('find').addEventListener('click', () => openPicker('chat'));
-$('project-more').addEventListener('click', () => openPicker('chat', state.filter));
+$('project-search').addEventListener('click', () => openPicker('chat', state.filter));
 $('projects').addEventListener('click', () => openPicker('filter'));
 $('start-project').addEventListener('click', () => openPicker('target'));
 $('picker-close').addEventListener('click', () => picker.close());
@@ -1739,7 +1722,7 @@ function filterProject(id) {
   choose(null, id);
   $('codex').scrollTop = 0;
   void refreshList();
-  if (id && !root()?.ready) note('项目目录暂不可用，可以查看历史聊天。');
+  if (!phone && id && !root()?.ready) note('项目目录暂不可用，可以查看历史聊天。');
 }
 
 $('clear-filter').addEventListener('click', () => {

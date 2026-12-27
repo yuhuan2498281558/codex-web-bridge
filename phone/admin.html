@@ -30,7 +30,15 @@
       </div>
       <h2 id="headline">正在读取配对状态…</h2>
       <p id="instruction"></p>
-      <output id="digits" aria-live="polite"></output>
+      <div class="pair-value" id="pair-value" hidden>
+        <output id="digits" aria-live="polite"></output>
+        <button id="copy-digits" type="button" disabled>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+            <rect x="8" y="8" width="13" height="13" rx="2"/><path d="M5 16a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2"/>
+          </svg>
+          <span aria-live="polite">复制配对码</span>
+        </button>
+      </div>
       <p id="detail"></p>
       <div class="actions">
         <button id="primary" hidden>生成配对码</button>

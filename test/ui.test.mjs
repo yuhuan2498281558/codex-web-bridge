@@ -31,7 +31,8 @@ const astra = {
 };
 
 async function setup(t, { keyMode = false, mobile = false, busy = false, turns = [], reduced = false, live, reject,
-  models = modelList, effort, handset = false, canWrite = false, visualHeight, rotateBeforePairing = false, projectGate } = {}) {
+  models = modelList, effort, handset = false, canWrite = false, visualHeight, rotateBeforePairing = false, projectGate,
+  extraProjects = [] } = {}) {
   const assets = loadAssets({ keyMode });
   const source = name => assets.get(name).bytes.toString();
   const markup = keyMode ? source('/').replace('<head>', '<head><meta name="bridge-view" content="demo">') :
@@ -73,7 +74,7 @@ async function setup(t, { keyMode = false, mobile = false, busy = false, turns =
     const path = url.pathname.slice(5);
     if (path === 'status') return json({ online: true, keyMode, paired: true, demo: keyMode,
       account: 'test', provider: '演示', platform: 'Windows' });
-    if (path === 'projects') return json({ projects: keyMode ? [] : [project], defaultProject: 'project', defaultRoot: 'root' });
+    if (path === 'projects') return json({ projects: keyMode ? [] : [project, ...extraProjects], defaultProject: 'project', defaultRoot: 'root' });
     if (path === 'models') return json({ current: thread.model, effort,
       models: keyMode ? models.map(({ id, label }) => ({ id, label })) : models });
     if (path.endsWith('/live')) return live ? live(page) : json({}, 404);
@@ -89,7 +90,10 @@ async function setup(t, { keyMode = false, mobile = false, busy = false, turns =
       page.turns.push({ id: turnId, status: 'completed', messages: [user(body.text), reply('已收到')] });
       return json({ id: thread.id, turnId, model: thread.model, forked: body.fork });
     }
-    if (path === 'threads') return json({ threads: [thread], total: 1 });
+    if (path === 'threads') {
+      const match=!url.searchParams.has('project') || url.searchParams.get('project')===thread.project;
+      return json({ threads: match?[thread]:[], total: match?1:0 });
+    }
     if (path === 'threads/' + thread.id) return json(page);
     errors.push('Unexpected URL ' + path);
     return json({}, 404);
@@ -149,6 +153,64 @@ function attach(ui,kind,files) {
   Object.defineProperty(input,'files',{value:files,configurable:true});
   input.dispatchEvent(new window.Event('change'));
 }
+
+test('local pairing copies plain digits, distinguishes device IDs and forgets stale values on switch or disconnect',async t=>{
+  const read=file=>readFile(new URL('../phone/'+file,import.meta.url),'utf8');
+  const dom=new JSDOM(await read('admin.html'),{runScripts:'outside-only',pretendToBeVisual:true});
+  const {window}=dom, doc=window.document, el=id=>doc.getElementById(id);
+  t.after(()=>window.close());
+  let snapshot={inviting:'phone',seconds:42,code:'00123456'}, failed=false;
+  const writes=[];
+  window.navigator.clipboard={async writeText(value){
+    if (failed) throw new Error('permission denied');
+    writes.push(value);
+  }};
+  window.fetch=async (_,options)=>{
+    const {slot,action}=JSON.parse(options.body);
+    assert.equal(action,'status');
+    if (!snapshot) throw new Error('disconnected');
+    return {ok:true,json:async()=>({slot,link:'online',pairings:{},origin:'https://phone.example.test',...snapshot})};
+  };
+  const refresh=async next=>{
+    snapshot=next;
+    doc.dispatchEvent(new window.Event('visibilitychange'));
+    await delay(0);
+  };
+  window.eval(await read('admin.js'));
+  const copy=el('copy-digits'), label=copy.querySelector('span');
+  await until(()=>!copy.disabled);
+  assert.equal(el('digits').textContent,'0012 3456');
+  assert.equal(label.textContent,'复制配对码');
+  copy.click();
+  await until(()=>label.textContent==='已复制');
+  await refresh({...snapshot,seconds:41});
+  assert.equal(label.textContent,'已复制');
+  assert.deepEqual(writes,['00123456']);
+  await refresh({...snapshot,seconds:0});
+  assert.ok(el('pair-value').hidden && copy.disabled);
+  copy.click();
+  await refresh({inviting:'phone',pending:'12345678',seconds:20});
+  assert.equal(label.textContent,'复制编号');
+  copy.click();
+  await delay(0);
+  snapshot={paired:'1234ABCD'};
+  el('web').click();
+  assert.ok(el('pair-value').hidden && copy.disabled);
+  await until(()=>!copy.disabled);
+  assert.equal(label.textContent,'复制编号');
+  copy.click();
+  await delay(0);
+  await refresh({link:'offline',paired:'1234ABCD'});
+  assert.ok(copy.disabled);
+  copy.click();
+  await refresh({inviting:'web',seconds:22,code:'12345678'});
+  failed=true;
+  copy.click();
+  await until(()=>el('issue').textContent.includes('复制失败'));
+  await refresh(null);
+  assert.ok(copy.disabled && el('pair-value').hidden && !el('digits').textContent);
+  assert.deepEqual(writes,['00123456','12345678','1234ABCD']);
+});
 
 test('paired home has one stable header and a bottom composer before projects arrive or fail', async t => {
   for (const offline of [false, true]) {
@@ -1032,6 +1094,57 @@ test('compact progress preserves errors, final reply, user boundaries and the op
   assert.equal(panel.querySelector('.message.assistant'), article);
 });
 
+test('a paired project opens a scoped composer with history only in the sidebar, on desktop and mobile',async t=>{
+  for (const mobile of [false,true]) {
+    const ui=await setup(t,{mobile,handset:true,extraProjects:[
+      {id:'second',kind:'project',name:'第二个项目',roots:[{id:'docs',label:'文档目录',ready:true}]},
+      {id:'closed',kind:'folder',name:'旧项目',roots:[{id:'gone',label:'无效目录',ready:false}]}
+    ]});
+    const {doc,el,type,input,key,requests,open}=ui;
+    const all=[...doc.querySelectorAll('#sidebar .navigation button')].find(b=>b.textContent==='全部项目');
+    const go=async index=>{
+      all.click();
+      assert.ok(!el('catalog-title').hidden && input.disabled);
+      doc.querySelectorAll('.phone-home .phone-project')[index].click();
+      await until(()=>el('threads').querySelector('button') || el('threads').textContent.includes('还没有聊天'));
+      assert.ok(el('catalog-title').hidden && el('codex').classList.contains('project-home'));
+      assert.ok(el('composer').classList.contains('phone-editing'));
+      assert.equal(doc.querySelectorAll('#codex .thread, #project-chats, #project-recent').length,0);
+      assert.ok(!el('phone-search').hidden && el('permission').hidden);
+    };
+    await go(0);
+    assert.equal(doc.querySelector('.welcome span').textContent,'示例项目');
+    assert.equal(el('threads').querySelectorAll('button').length,1);
+    assert.equal(el('sidebar').querySelectorAll('[aria-current=true]').length,1);
+    assert.ok(!input.disabled && !el('model').disabled);
+    el('phone-search').click();
+    await until(()=>el('picker-results').querySelector('.thread'));
+    assert.equal(el('picker-title').textContent,'示例项目');
+    el('picker-close').click();
+    type('保留在第一个项目');
+    await open();
+    assert.equal(input.value,'');
+    el('new').click();
+    assert.equal(input.value,'保留在第一个项目');
+    assert.ok(el('codex').classList.contains('project-home'));
+    await go(2);
+    assert.ok(input.disabled && el('tools').disabled && el('send').disabled);
+    await go(1);
+    await until(()=>!el('model').disabled);
+    assert.equal(input.value,'');
+    assert.equal(el('threads').querySelectorAll('button').length,0);
+    type('在第二个项目中提问');
+    key();
+    assert.equal(el('confirm-title').textContent,'文档目录');
+    assert.equal(requests.length,0);
+    el('confirm-ok').click();
+    await until(()=>el('messages').textContent.includes('已收到'));
+    assert.equal(requests.length,1);
+    assert.equal(requests[0].confirm,'second/docs');
+    assert.equal(requests[0].access,'read-only');
+  }
+});
+
 test('project navigation, project drafts, keyboard search, sidebar and theme are retained', async t => {
   const { el, input, doc, type, key, open } = await setup(t);
   type('项目草稿');
@@ -1040,8 +1153,13 @@ test('project navigation, project drafts, keyboard search, sidebar and theme are
   el('project-toggle').click();
   assert.equal(el('project-list').inert, false);
   el('project-rows').firstElementChild.click();
-  await until(() => el('project-chats').querySelector('button'));
-  assert.equal(el('project-home').hidden, false);
+  await until(() => el('threads').querySelector('button'));
+  assert.ok(el('codex').classList.contains('project-home') && !input.disabled);
+  assert.equal(doc.querySelector('#codex .thread'),null);
+  el('project-search').click();
+  await until(()=>el('picker-results').querySelector('button'));
+  assert.equal(el('picker-title').textContent,'示例项目');
+  el('picker-close').click();
   assert.equal(doc.querySelector('.welcome span').textContent, '示例项目');
   await open();
   assert.equal(input.value, '');

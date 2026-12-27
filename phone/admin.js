@@ -3,6 +3,45 @@ const el = name => document.getElementById(name);
 const names = { phone: '手机浏览器', web: '电脑浏览器' };
 const links = { online: '已连接本机', offline: '中转未连通', checking: '正在连接', mismatch: '入口不匹配' };
 let state, slot = 'phone', revision = 0, busy = false, timer, copied;
+let displayed, feedback;
+function displayValue(data) {
+  const button = el('copy-digits'), label = button.querySelector('span');
+  const identifier = data?.paired || data?.pending;
+  const value = identifier || data?.code;
+  const valid = value && data.slot === slot && (identifier ? /^[A-F0-9]{8}$/ : /^[0-9]{8}$/).test(value) &&
+    (data.paired || (data.inviting === slot && data.seconds > 0));
+  button.disabled = !valid || data.link !== 'online';
+  el('pair-value').hidden = !valid;
+  if (!valid) {
+    displayed = undefined;
+    el('digits').textContent = '';
+    clearTimeout(feedback);
+    return;
+  }
+  const caption = identifier ? '复制编号' : '复制配对码';
+  if (displayed?.value !== value || displayed.caption !== caption || displayed.slot !== slot) {
+    clearTimeout(feedback);
+    displayed = { value, caption, slot };
+    el('digits').textContent = identifier ? value : value.slice(0,4) + ' ' + value.slice(4);
+    label.textContent = caption;
+  }
+  displayed.until = data.paired ? Infinity : Date.now() + data.seconds * 1000;
+}
+el('copy-digits').onclick = async () => {
+  const current = displayed, button = el('copy-digits');
+  if (busy || !current || current.slot !== slot || button.disabled) return;
+  if (Date.now() >= current.until) { displayValue(); void update(); return; }
+  try {
+    await navigator.clipboard.writeText(current.value);
+    if (current !== displayed) return;
+    const label = button.querySelector('span');
+    clearTimeout(feedback);
+    label.textContent = '已复制';
+    feedback = setTimeout(() => { label.textContent = current.caption; }, 1700);
+  } catch {
+    if (current === displayed) el('issue').textContent = '复制失败，请手动选中上方内容并复制。';
+  }
+};
 function render(data) {
   const { paired, pending, code, origin, seconds, link, inviting, pairings } = data;
   const other = inviting && inviting !== slot;
@@ -27,7 +66,7 @@ function render(data) {
     code ? '在' + target + '打开工作台，输入下方 8 位数字。' :
     slot === 'phone' ? '使用手机相机扫码，在常用浏览器中打开工作台。' :
     '复制工作台地址，在另一台电脑的常用浏览器中打开。';
-  el('digits').textContent = paired || pending || (code ? code.slice(0,4) + ' ' + code.slice(4) : '');
+  displayValue(data);
   el('detail').textContent = paired ? '解除配对会断开该设备，已启动的任务继续运行。' :
     other ? '请先完成或取消' + names[inviting] + '的配对。' :
     code || pending ? '还剩 ' + Math.floor(seconds / 60) + ' 分 ' + String(seconds % 60).padStart(2,'0') + ' 秒' :
@@ -62,7 +101,7 @@ async function update(action = 'status') {
     if (!changing) {
       el('relay').textContent = '本机未连接';
       el('relay').dataset.state = 'offline';
-      el('digits').textContent = '';
+      displayValue();
       el('primary').disabled = true;
       el('copy').disabled = true;
       el('origin').removeAttribute('href');
@@ -79,7 +118,7 @@ for (const id of Object.keys(names)) el(id).onclick = () => {
   if (busy || id === slot) return;
   slot = id;
   el('primary').hidden = el('clear').hidden = true;
-  el('digits').textContent = '';
+  displayValue();
   void update();
 };
 el('primary').onclick = () => update(state?.pending ? 'accept' : 'invite');

@@ -1,6 +1,6 @@
 {
   "name": "codex-web-bridge",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "private": true,
   "description": "Self-hosted browser access to local Codex conversations and projects.",
   "license": "MIT",

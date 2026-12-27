@@ -1,6 +1,8 @@
 using System;
 using System.IO;
 using System.Reflection;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Markup;
@@ -25,11 +27,58 @@ namespace Workbench
             return (SolidColorBrush)new BrushConverter().ConvertFromString(color);
         }
 
-        internal WorkbenchView()
+        private readonly Action<string> copyText;
+        private string copyValue, copySlot, copyLabel;
+        private DateTime copyUntil;
+        private int copyRevision;
+
+        internal WorkbenchView(Action<string> clipboard = null)
         {
             using (var xaml = Assembly.GetExecutingAssembly().GetManifestResourceStream("Workbench.xaml"))
                 Window = (Window)XamlReader.Load(xaml);
             Label("Version").Text = "v" + Build.Version;
+            copyText = clipboard ?? new Action<string>(Clipboard.SetText);
+            Btn("CopyDigits").Click += CopyDigits;
+        }
+
+        private async void CopyDigits(object sender, RoutedEventArgs args)
+        {
+            if (copyValue == null || !Btn("CopyDigits").IsEnabled) return;
+            if (DateTime.UtcNow >= copyUntil)
+            {
+                Btn("CopyDigits").IsEnabled = false;
+                Notice("配对已过期，请重新生成配对码。", true);
+                return;
+            }
+            int revision = ++copyRevision;
+            try { copyText(copyValue); }
+            catch { Notice("剪贴板暂时不可用，请稍后重试。", true); return; }
+            Label("CopyDigitsLabel").Text = "已复制";
+            await Task.Delay(1700);
+            if (revision == copyRevision) Label("CopyDigitsLabel").Text = copyLabel;
+        }
+
+        private void ShowPairValue(DeviceState state, string slot, bool online)
+        {
+            string identifier = state == null ? null : state.paired ?? state.pending;
+            bool code = identifier == null;
+            string value = state == null ? null : identifier ?? state.code;
+            if (value != null && (state.slot != slot ||
+                !Regex.IsMatch(value, code ? @"\A[0-9]{8}\z" : @"\A[A-F0-9]{8}\z") ||
+                (state.paired == null && (state.inviting != slot || !(state.seconds > 0))))) value = null;
+            string label = code ? "复制配对码" : "复制编号";
+            if (copySlot != slot || copyValue != value || copyLabel != label)
+            {
+                copyRevision++;
+                copyLabel = label;
+                copySlot = slot;
+                copyValue = value;
+                Label("CopyDigitsLabel").Text = label;
+            }
+            copyUntil = value == null || state.paired != null ? DateTime.MaxValue : DateTime.UtcNow.AddSeconds(state.seconds.Value);
+            Label("Digits").Text = value == null ? "" : code ? value.Insert(4," ") : value;
+            Show("PairValue",value != null);
+            Btn("CopyDigits").IsEnabled = value != null && online;
         }
 
         internal bool Editing { get { return Get<StackPanel>("Editor").Visibility == Visibility.Visible; } }
@@ -158,10 +207,7 @@ namespace Workbench
                 !online ? "连接后可为手机和另一台电脑分别配对。" :
                 slot=="phone" ? "用手机相机扫码，在常用浏览器中打开工作台。" :
                 "复制左侧的地址，在另一台电脑的常用浏览器中打开。";
-            string digits = !active ? "" : state.paired ?? state.pending ??
-                (hasCode && state.code.Length==8 ? state.code.Insert(4," ") : "");
-            Label("Digits").Text = digits;
-            Show("Digits",digits.Length!=0);
+            ShowPairValue(state,slot,online && !pending);
             var seconds = TimeSpan.FromSeconds(active ? Math.Max(0,state.seconds ?? 0) : 0);
             Label("PairNote").Text = paired ? "可查看本机全部项目，操作前需确认对话权限。" :
                 blocked ? "另一台设备正在配对，请先完成或取消。" :

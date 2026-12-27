@@ -1,7 +1,7 @@
 'use strict';
 // Loaded only in the paired workbench, after the device signing adapter.
 Object.assign(window.handset, (() => {
-  let home, more, permissionAction, pending, caption, projectTitle, files, destination, all, pin, pinned, sheet, dialogIntent;
+  let home, more, permissionAction, pending, caption, files, destination, all, pin, pinned, sheet, dialogIntent;
   let access = '', delivery, failedId, returnToWait;
   let greeting, subheading;
   const active = () => Boolean(state.id && phone.controlled === state.id && state.details?.ready && !state.details.archived);
@@ -43,12 +43,14 @@ Object.assign(window.handset, (() => {
     return bubble;
   }
   let catalogOpen=false;
-  const isNew=()=>!state.id && !state.filter && !catalogOpen;
+  // Filtering the sidebar selects a destination for a new message. Only the catalog is browse-only.
+  const isNew=()=>!state.id && !catalogOpen;
   const browse=id=>{catalogOpen=!id;};
   let pins=new Set();
   try { pins=new Set(JSON.parse(localStorage.getItem('phone-pins') || '[]')); } catch {}
   function drawPins() {
-    const rows=state.threads.filter(t=>pins.has(t.id));
+    const loaded=state.listFor===state.filter && state.listArchived===state.archived;
+    const rows=loaded ? state.threads.filter(t=>pins.has(t.id)) : [];
     show(pinned,Boolean(rows.length));
     pinned.replaceChildren(make('h3','置顶'),...rows.map(t=>threadButton(t)));
     pin.querySelector('span').textContent=pins.has(state.id)?'取消置顶':'置顶';
@@ -58,7 +60,8 @@ Object.assign(window.handset, (() => {
     const project=state.details?.project || state.filter || state.start;
     closeDrawer();
     catalogOpen=false;
-    state.filter='';state.archived=false;
+    if (!focus || state.filter!==project) state.filter='';
+    state.archived=false;
     choose(null,group(project)?.roots.some(r=>r.ready) ? project : null);
     void refreshList();
     if (focus) $('prompt').focus({preventScroll:true});
@@ -188,7 +191,7 @@ Object.assign(window.handset, (() => {
     phone.initOutputs();
     phone.initAttachments();
     home = make('div', undefined, 'phone-home');
-    $('project-home').before(home);
+    $('disclaimer').before(home);
     const hello=make('span',undefined,'mobile-greeting');
     hello.append(greeting=make('span'),subheading=make('span'));
     document.querySelector('.welcome').append(hello);
@@ -218,12 +221,9 @@ Object.assign(window.handset, (() => {
     returnToWait.hidden = true;
     $('back-to-run').after(returnToWait);
     initSidebar();
-    projectTitle=actionButton('全部项目','down','phone-project-title',()=>openPicker('filter'));
-    projectTitle.append(projectTitle.querySelector('svg'));
-    projectTitle.setAttribute('aria-haspopup','dialog');
     const catalogTitle=make('h1','全部项目','phone-project-title');
     catalogTitle.id='catalog-title';
-    $('quick-new').after(projectTitle,catalogTitle);
+    $('quick-new').after(catalogTitle);
     headerAction('phone-search','搜索聊天','search',()=>openPicker('chat',state.filter)).setAttribute('aria-haspopup','dialog');
     const theme=$('theme');
     theme.classList.add('icon-button');
@@ -381,14 +381,15 @@ Object.assign(window.handset, (() => {
     document.body.classList.toggle('phone-fresh',fresh);
     show($('quick-new'),!fresh);
     show($('phone-link'),Boolean(state.id));
-    const catalog=!state.id && !project && !fresh;
-    show($('phone-search'),fresh || Boolean(project));
+    const catalog=!state.id && catalogOpen;
+    show($('phone-search'),fresh);
+    const searchName=project ? '搜索项目聊天' : '搜索聊天';
+    $('phone-search').title=searchName;
+    $('phone-search').setAttribute('aria-label',searchName);
     show($('theme'),fresh);
-    show(projectTitle,Boolean(project));
-    if (project) projectTitle.querySelector('span').textContent=project.name;
     show($('catalog-title'),catalog);
     show(home,catalog);
-    $('new').setAttribute('aria-current',String(fresh));
+    $('new').setAttribute('aria-current',String(fresh && !project));
     if (fresh) updateGreeting();
     draw();
     if (!catalog) return;
@@ -428,11 +429,12 @@ Object.assign(window.handset, (() => {
     destination.disabled=all.disabled=state.pending || !state.ready;
     phone.sidebarState();
     const project=group(state.start)?.name || '选择项目';
-    destination.querySelector('span').textContent=project;
+    const inProject=fresh && state.filter && state.filter===state.start;
+    destination.querySelector('span').textContent=inProject ? '切换项目' : project;
     destination.setAttribute('aria-label','选择项目，当前为'+project);
     destination.title=root()?.label || '选择项目';
     show(destination,fresh);
-    projectTitle.disabled=$('phone-search').disabled=$('find').disabled;
+    $('phone-search').disabled=$('find').disabled;
     show(returnToWait,Boolean(phone.waitingThread && phone.waitingThread!==state.id));
     show(more,Boolean(state.id && target));
     show(permissionAction,editable);
@@ -446,9 +448,10 @@ Object.assign(window.handset, (() => {
     permissionAction.querySelector('use').setAttribute('href',own ? '#i-close' : '#i-pen');
     show($('disclaimer'),false);
     $('composer').classList.toggle('phone-editing',editable || fresh);
-    $('prompt').disabled=!(editable || fresh) || !state.ready || (state.running && !own);
+    $('prompt').disabled=!(editable || (fresh && root()?.ready)) || !state.ready || (state.running && !own);
     $('prompt').readOnly=Boolean(state.pending || hold);
-    $('prompt').placeholder=hold ? '正在等待电脑释放对话' : state.running ? '补充指令' : '询问 Codex';
+    $('prompt').placeholder=hold ? '正在等待电脑释放对话' : state.running ? '补充指令' :
+      inProject ? root()?.ready ? '在这个项目中新建聊天' : '原目录不可用，仅可查看历史' : '询问 Codex';
     $('model').disabled ||= Boolean(hold);
     $('tools').disabled ||= Boolean(hold || $('prompt').disabled);
     phone.renderAttachments();
@@ -518,6 +521,7 @@ Object.assign(window.handset, (() => {
       } else if (receipt.steered) note('已补充到当前任务。');
       else {
         if (creating || receipt.forked) {
+          if (creating) state.archived=false;
           phone.controlled=receipt.id;
           access=receipt.access || 'read-only';
         }

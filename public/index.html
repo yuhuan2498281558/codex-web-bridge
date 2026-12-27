@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Codex 远程工作台</title>
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./style.css?v=20">
+<link rel="stylesheet" href="./style.css?v=21">
 <script defer src="./markdown-it.min.js?v=14.3.3"></script>
 <script defer src="./katex.min.js?v=0.19.1"></script>
 <script defer src="./rich.js?v=11"></script>
-<script defer src="./app.js?v=21"></script>
+<script defer src="./app.js?v=22"></script>
 <!-- private-only --><script defer src="./chat-history.js?v=11"></script><!-- /private-only -->
 </head>
 <body>
@@ -81,6 +81,7 @@
       <section class="recents" aria-labelledby="count">
         <div class="side-label">
           <button id="archive" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="archive-menu"><span id="count" role="status">最近聊天</span><svg class="ico" aria-hidden="true"><use href="#i-down"/></svg></button>
+          <button id="project-search" type="button" class="icon-button" title="搜索项目聊天" aria-label="搜索项目聊天" aria-haspopup="dialog" hidden><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg></button>
           <button id="clear-filter" type="button" class="icon-button" aria-label="显示全部项目的聊天" hidden><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
           <button id="reload" type="button" class="icon-button" title="刷新项目和聊天" aria-label="刷新项目和聊天"><svg class="ico" aria-hidden="true"><use href="#i-refresh"/></svg></button>
           <div class="popup" id="archive-menu" hidden>
@@ -205,13 +206,6 @@
         <button type="button" id="stop" class="round" aria-label="停止生成" title="停止生成" hidden><svg class="ico" aria-hidden="true"><use href="#i-stop"/></svg></button>
         <button type="submit" id="send" class="round" aria-label="发送" aria-keyshortcuts="Enter Control+Enter Meta+Enter" disabled><span id="restore-label" hidden>恢复并发送</span><svg class="ico" aria-hidden="true"><use href="#i-send"/></svg></button>
       </div>
-      <section id="project-home" aria-labelledby="project-recent" hidden>
-        <div class="project-head">
-          <h2 id="project-recent">项目聊天</h2>
-          <button id="project-more" type="button" aria-haspopup="dialog" hidden>查看全部<svg class="ico" aria-hidden="true"><use href="#i-right"/></svg></button>
-        </div>
-        <div id="project-chats"></div>
-      </section>
       <small class="disclaimer" id="disclaimer">Codex 也可能会犯错，请核查重要信息。</small>
     </form>
   </main>
