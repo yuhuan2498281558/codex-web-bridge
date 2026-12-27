@@ -1,6 +1,10 @@
 # Codex Web Bridge
 
+[下载 Windows x64 工作台（EXE / ZIP）](https://github.com/yuhuan2498281558/codex-web-bridge/releases/latest) · [首次配置与设备配对](phone/README.md) · [从源码构建桌面版](desktop/README.md)
+
 在手机和电脑浏览器里继续本机 Codex 对话。Windows x64 上双击 `Codex-Workbench-版本-win-x64.exe`，可在桌面窗口查看连接状态、启动或停止桥接、显示二维码、分别管理两个浏览器的配对。重复打开会回到原窗口，运行中的服务无需重启。
+
+在发布页的 **Assets** 中下载 `Codex-Workbench-*-win-x64.exe` 即可使用桌面版。需要解压运行时选 `Codex-Remote-*-win-x64.zip`。两者均内置 Node.js 和网页资源，任选一个即可。用 PowerShell 的 `Get-FileHash -Algorithm SHA256 文件名` 核对同名 `.sha256` 文件中的摘要。
 
 首次部署按[远控工作台配置指南](phone/README.md)准备独立的 HTTPS 入口和每台电脑的 SSH 配置。Windows ZIP 版解压后双击「启动工作台.cmd」。从源码运行时先执行 `npm ci`，再双击 `phone.cmd`。本机只读工作台仍用 `local-projects.cmd`。
 
