@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import { join, parse } from 'node:path';
 import { makeAgent } from '../agent.mjs';
+import { phoneFrame } from '../phone/frames.mjs';
 import { directory, samePath, writableDirectory } from '../workspaces.mjs';
 
 const cwd = directory(process.cwd());
@@ -50,6 +51,32 @@ test('a personal workspace may only be selected from the configured directory se
     await assert.rejects(agent.request({ action: 'send' },
       { project: 'unconfigured', text: 'example' }), error => error.status === 400);
     assert.ok(projects.projects.every(project => project.roots.every(root => !root.write)));
+  } finally { agent.close(); }
+});
+
+test('a Codex message event cannot mutate a previously emitted compact snapshot', async () => {
+  const thread = row('fixture', cwd), turnId = randomUUID();
+  let writer;
+  class Writer extends OldHost {
+    async call(method, params) {
+      if (method === 'thread/resume') return { thread, approvalPolicy: 'never',
+        sandbox: { type: 'readOnly', networkAccess: false } };
+      if (method === 'turn/start') { writer = this; return { turn: { id: turnId } }; }
+      return super.call(method, params);
+    }
+  }
+  const agent = makeAgent({ BRIDGE_WORKSPACE: cwd }, { connect: () => new Writer([thread]) });
+  try {
+    await agent.request({ action: 'send', id: thread.id }, { text: 'test' });
+    const history = () => agent.request({ action: 'history', id: thread.id, compact: true });
+    const append = delta => writer.emit('notification', 'item/agentMessage/delta',
+      { threadId: thread.id, turnId, itemId: 'reply', delta });
+    append('答');
+    const first = await history();
+    append('案');
+    const second = await history();
+    assert.equal(first.turns[0].messages.at(-1).text, '答');
+    assert.deepEqual(phoneFrame(first, second), { type: 'delta', turnId, itemId: 'reply', offset: 1, text: '案' });
   } finally { agent.close(); }
 });
 

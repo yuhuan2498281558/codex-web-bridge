@@ -13,10 +13,11 @@ const diagramPolicy = "default-src 'none'; script-src 'self'; style-src 'unsafe-
 // allow-same-origin in order to load diagram dependencies.
 export const diagramAssets = ['/diagram.html', '/diagram.js', '/mermaid.min.js'];
 
-export function loadAssets({ keyMode = false } = {}) {
-  const excluded = keyMode
-    ? new Set(['/login.html', '/login.js', '/chat-history.js', '/history-worker.js', '/zip.min.js', '/zip.LICENSE.txt'])
-    : new Set(['/key-login.html', '/key-login.js']);
+export function loadAssets({ keyMode = false, phoneMode = false } = {}) {
+  const excluded = new Set();
+  if (keyMode || phoneMode) for (const path of ['/login.html', '/login.js', '/chat-history.js',
+    '/history-worker.js', '/zip.min.js', '/zip.LICENSE.txt']) excluded.add(path);
+  if (!keyMode) { excluded.add('/key-login.html'); excluded.add('/key-login.js'); }
   return new Map([
     ['/', ['index.html', 'text/html']],
     ['/login.html', ['login.html', 'text/html']],

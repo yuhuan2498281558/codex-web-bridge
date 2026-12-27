@@ -169,13 +169,16 @@ export function phoneControl({ pollMs = 1800 } = {}) {
     outputs,
     attachmentMessage,
     prepareAttachments,
-    reset() { grant = null; clearWaiting(); outputs.clear(); },
-    current() { return selected(grant?.id)?.id || null; },
-    waitingThread() { return waiting && selected(waiting.id) === waiting.owner &&
+    reset(signal) {
+      if (!signal || grant?.signal === signal) { grant = null; clearWaiting(); }
+      outputs.clear();
+    },
+    current(signal) { return !signal || grant?.signal === signal ? selected(grant?.id)?.id || null : null; },
+    waitingThread(signal) { return waiting && (!signal || waiting.owner.signal === signal) && selected(waiting.id) === waiting.owner &&
       ['waiting','sending'].includes(waiting.phase) ? waiting.id : null; },
-    detail(id) {
+    detail(id, signal) {
       const own = selected(id);
-      if (!own) return {};
+      if (!own || (signal && own.signal !== signal)) return {};
       const task = waiting?.owner === own && waiting;
       return { access: own.access, ...(task && { delivery: { phase: task.phase, requestId: task.requestId,
         text: task.text, files: task.files, turnId: task.turnId, error: task.error, code: task.code } }) };
@@ -217,7 +220,7 @@ export function phoneControl({ pollMs = 1800 } = {}) {
           grant={id:receipt.id,signal,access,cwd:target.cwd,project:projectId,until:Date.now()+3600000};
           return {...receipt,access};
         }
-        const prior = selected(id);
+        const prior = grant?.signal === signal ? selected(id) : null;
         if (action === 'release') {
           if (prior) { grant = null; clearWaiting(); }
           return {ok:true};
@@ -236,6 +239,9 @@ export function phoneControl({ pollMs = 1800 } = {}) {
           const access = policy?.sandbox.type || 'copy-only';
           if (action === 'scope') return {access};
           if (signal.aborted || data.confirm !== id || data.access !== access) throw denied();
+          if (job && job.owner && job.owner !== signal && !job.owner.aborted) {
+            throw bad(409, '另一台设备正在运行任务，请在原设备操作或等本轮结束。', 'bridge_busy');
+          }
           if (waiting?.phase === 'waiting' && selected(waiting.id)) {
             throw bad(409, '另一条对话仍在等待发送，请先取消等待。');
           }

@@ -1,5 +1,6 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-node.exe phone/main.mjs
+chcp 65001 >nul
+node.exe phone/main.mjs --open
 if errorlevel 1 pause

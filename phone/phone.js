@@ -334,7 +334,7 @@ Object.assign(window.handset, (() => {
       if (generation!==state.generation) return;
       const copyOnly=scope.access==='copy-only';
       const message = copyOnly ? '无法确认原对话权限，只能在只读副本中继续，原对话不会被改动。' :
-        scope.access==='danger-full-access' ? '此对话具有电脑完整访问权限。发送的指令可能修改项目外的文件、执行命令或访问网络。仅在你信任这台手机时允许。' :
+        scope.access==='danger-full-access' ? '此对话具有电脑完整访问权限。发送的指令可能修改项目外的文件、执行命令或访问网络。仅在你信任这台设备时允许。' :
         '电脑上的权限为' + accessNames[scope.access] + '。指令将使用本机 Codex 额度。';
       ask('select','允许控制这条对话？',message+' 授权有效期为 1 小时。', andSend && !desktopBusy() && !copyOnly ?
         '确认并发送' : andSend ? '确认并选择发送方式' : '确认控制',{access:scope.access,andSend});

@@ -1,14 +1,48 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>手机配对 · Codex</title><link rel="stylesheet" href="/phone.css"><script defer src="/admin.js"></script></head>
-<body class="admin"><main class="pair-page"><div class="pair-box">
-<div class="pair-brand">Codex <span>电脑端</span></div>
-<h1 id="headline">配对手机</h1>
-<p id="instruction">正在检查连接…</p>
-<a id="origin" target="_blank" rel="noreferrer"></a>
-<output id="digits"></output>
-<p id="detail"></p>
-<button id="primary" hidden>生成配对码</button>
-<button id="clear" hidden>取消配对</button>
-<p id="issue" role="alert"></p>
-</div></main></body></html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>连接设备 · Codex</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/phone.css">
+  <script defer src="/admin.js"></script>
+</head>
+<body class="admin">
+<main class="station">
+  <header>
+    <div class="pair-brand"><img src="/icon.svg" width="25" height="25" alt="">Codex <span>远程工作台</span></div>
+    <span id="relay" role="status" data-state="checking">正在连接</span>
+  </header>
+  <h1>连接设备</h1>
+  <p class="intro">用手机或另一台电脑的浏览器，继续这台电脑上的 Codex 对话。</p>
+  <div class="station-panel">
+    <section class="entry" aria-label="远程工作台地址">
+      <img id="qr" src="/entry.svg" width="172" height="172" alt="扫码打开远程工作台">
+      <strong>扫码打开工作台</strong>
+      <a id="origin" target="_blank" rel="noopener noreferrer"></a>
+      <button id="copy" type="button" disabled>复制地址</button>
+    </section>
+    <section class="pairing" aria-label="配对管理">
+      <div class="slots" role="group" aria-label="选择控制设备">
+        <button id="phone" type="button" aria-pressed="true">手机浏览器</button>
+        <button id="web" type="button" aria-pressed="false">电脑浏览器</button>
+      </div>
+      <h2 id="headline">正在读取配对状态…</h2>
+      <p id="instruction"></p>
+      <output id="digits" aria-live="polite"></output>
+      <p id="detail"></p>
+      <div class="actions">
+        <button id="primary" hidden>生成配对码</button>
+        <button id="clear" hidden>取消配对</button>
+      </div>
+      <p id="issue" role="alert"></p>
+    </section>
+  </div>
+  <footer>
+    <span>配对后可查看全部项目。远程操作前需确认对应对话的权限。</span>
+    <span>使用期间请保持电脑唤醒，启动窗口可以最小化。</span>
+  </footer>
+</main>
+</body>
+</html>

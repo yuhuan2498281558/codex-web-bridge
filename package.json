@@ -1,6 +1,6 @@
 {
   "name": "codex-web-bridge",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "private": true,
   "description": "Self-hosted browser access to local Codex conversations and projects.",
   "license": "MIT",
@@ -20,13 +20,16 @@
     "test:relay": "node test/https-relay.mjs",
     "test:personal": "node test/local-codex.mjs",
     "bench:stream": "node test/stream-cost.mjs",
+    "bench:phone": "node test/phone-cost.mjs",
+    "release:phone": "node scripts/build-phone.mjs",
     "release": "node scripts/build-release.mjs"
   },
   "dependencies": {
     "@zip.js/zip.js": "2.28.0",
     "katex": "0.19.1",
     "markdown-it": "14.3.3",
-    "mermaid": "12.4.1"
+    "mermaid": "12.4.1",
+    "uqr": "0.1.2"
   },
   "devDependencies": {
     "jsdom": "26.1.0"

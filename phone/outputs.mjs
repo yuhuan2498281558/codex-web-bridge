@@ -1,7 +1,8 @@
 import { lstat, open, realpath } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { basename, dirname, extname, relative, resolve, sep } from 'node:path';
-import MarkdownIt from 'markdown-it';
+// Use the same pinned standalone parser as the browser in the portable build.
+import MarkdownIt from '../public/markdown-it.min.js';
 import { bad } from '../http.mjs';
 import { cleanPath, contains, directory, samePath, stableKey, writableDirectory } from '../workspaces.mjs';
 

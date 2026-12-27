@@ -32,7 +32,8 @@ window.handset = (() => {
   async function signed(path, data, signal) {
     const files=data?.attachments;
     if (files) data={...data,attachments:await Promise.all(files.map(describe))};
-    const payload = JSON.stringify({ origin: location.origin, epoch, time: Date.now() + offset, nonce: crypto.randomUUID(), path, data });
+    const payload = JSON.stringify({ origin: location.origin, epoch, time: Date.now() + offset, nonce: crypto.randomUUID(), path, data,
+      ...(path.endsWith('/live') && { stream: 'delta-v1' }) });
     const signature = await crypto.subtle.sign({ name:'ECDSA', hash:'SHA-256' }, key.privateKey, new TextEncoder().encode(payload));
     const envelope={payload,signature:encode(signature)};
     const response = files ? await fetch('/rpc',{method:'POST',credentials:'omit',cache:'no-store',signal,
@@ -89,7 +90,7 @@ window.handset = (() => {
           const { pending } = await json(await post('/pair', { code, spki }));
           el('pair-code').value = '';
           el('pair-code').hidden = el('pair-next').hidden = true;
-          el('pair-head').textContent = '请在电脑上确认';
+          el('pair-head').textContent = '请在被控电脑上确认';
           el('pair-copy').textContent = '核对两端设备编号，一致后在电脑上允许配对。';
           el('pair-print').textContent = pending;
           status('正在等待确认…');

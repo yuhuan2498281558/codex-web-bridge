@@ -297,7 +297,7 @@ export function makeAgent(env, { connect, workspaces = [env.BRIDGE_WORKSPACE], p
     }
     if (fork && !id) throw bad(400, '请先选择要接续的对话');
     if (job) throw bad(409, '已有一轮网页对话在运行或收尾，请稍后再试', 'bridge_busy');
-    const record = job = { id, phase: 'starting', messages: new Map(), created: Date.now() };
+    const record = job = { id, owner: grant?.signal, phase: 'starting', messages: new Map(), created: Date.now() };
     record.messages.set('pending-user', { id: 'pending-user', role: 'user', text,
       ...(grant && options.attachments && {files:options.attachments.map(file=>file.name)}) });
     try {
@@ -368,7 +368,8 @@ export function makeAgent(env, { connect, workspaces = [env.BRIDGE_WORKSPACE], p
         if (method === 'item/started' || method === 'item/completed') live(data.item, record);
         if (method === 'item/agentMessage/delta') {
           const item = record.messages.get(data.itemId);
-          if (item) item.text = clipped(item.text + data.delta, 40000);
+          // Already-published snapshots retain their original text for delta comparison.
+          if (item) record.messages.set(data.itemId, { ...item, text: clipped(item.text + data.delta, 40000) });
           else if (record.messages.size < 120) {
             record.messages.set(data.itemId, { id: data.itemId, role: 'assistant', text: clipped(data.delta, 40000) });
           }

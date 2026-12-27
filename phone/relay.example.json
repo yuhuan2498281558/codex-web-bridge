@@ -1,5 +1,6 @@
 {
   "origin": "https://phone.example.com:35445",
   "sshConfig": "C:\\Users\\YourName\\.ssh\\codex-phone.conf",
-  "sshHost": "codex-phone"
+  "sshHost": "codex-phone",
+  "remotePort": 18747
 }

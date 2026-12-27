@@ -1934,7 +1934,10 @@ async function tick() {
         }
       }
       if (state.id) {
-        if (!feed?.open || Date.now() - lastHistoryAt >= (state.keyMode ? 45_000 : 6500)) {
+          // A healthy stream already reconciles on connect, new turns and completion.
+          // Keep checking queued submissions promptly even when no text changes.
+          const historyInterval = state.keyMode || (phone && !phone.waitingThread) ? 45_000 : 6500;
+          if (!feed?.open || Date.now() - lastHistoryAt >= historyInterval) {
           void loadHistory(false, { quiet: Boolean(state.details) });
         }
         connectFeed();

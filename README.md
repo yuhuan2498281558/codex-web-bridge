@@ -1,6 +1,6 @@
 # Codex Web Bridge
 
-在手机和电脑浏览器里继续本机 Codex 对话。首次使用源码时，在仓库根目录执行 `npm ci`。需要查看电脑上的项目时，可双击 `local-projects.cmd` 打开本机只读工作台，或按 [手机工作台配置指南](phone/README.md)设置独立的 HTTPS 入口并配对浏览器。
+在手机和电脑浏览器里继续本机 Codex 对话。Windows 远控包解压后双击「启动工作台.cmd」，即可一起启动本机桥接、专用 SSH 隧道和配对管理页。首次部署按[远控工作台配置指南](phone/README.md)准备独立的 HTTPS 入口和每台电脑的 SSH 配置。使用源码时先在仓库根目录执行 `npm ci`，再双击 `phone.cmd`。本机只读工作台仍用 `local-projects.cmd`。
 
 ## 独立 API Key 模式
 
@@ -84,9 +84,11 @@ npm run release
 
 可选的 `npm run test:relay` 需要本机 OpenSSL 1.1.1 以上版本。测试使用一次性证书和两个回环监听，验证 HTTPS 转发后的登录、会话隔离和首段回复。它不会安装证书或连接实际 VMR。
 
-## 手机工作台（仅源码）
+## 手机与 Web 远控工作台
 
-手机与个人工作台使用相同的全项目目录。手机单独配对，浏览与控制分开。见[配对、使用和停止](phone/README.md)。本机已有项目使用电脑上的 Codex 账号和额度，CPR / RS Key 模式继续隔离，不提供本机项目。
+手机和另一台电脑的浏览器可以各自配对、撤销和确认控制。每台被控电脑同一时刻执行一轮网页任务。实时回复会传输新增文字，重连和任务完成时会同步完整状态。见[配对、使用和停止](phone/README.md)。本机项目使用被控电脑上的 Codex 账号和额度，CPR / RS Key 登录继续隔离，不提供本机项目。
+
+`npm run release:phone` 生成自带依赖、需要系统 Node.js 的远控包。要构建含运行时的 Windows x64 版，请用已核验的 Node.js 22.21.0 x64 运行 `npm run release:phone -- --portable "C:\路径\Node-LICENSE.txt"`，传入同版本官方仓库 LICENSE 原文件。构建脚本会核对运行时与许可证的 SHA-256，更新运行时前先核验发布者和版本。发布包使用独立文件白名单，原 `npm run release` 仍仅打包 Key 服务。
 
 ## 个人项目模式（仅源码）
 

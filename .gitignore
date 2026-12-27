@@ -13,6 +13,8 @@ public/mermaid.min.js
 public/mermaid.LICENSE.txt
 public/zip.min.js
 public/zip.LICENSE.txt
+phone/uqr.mjs
+phone/uqr.LICENSE.txt
 tunnel
 tunnel.pub
 authorized_keys

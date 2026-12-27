@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { devices } from '../phone/devices.mjs';
 import { phoneServers } from '../phone/server.mjs';
-import { phoneRelay } from '../phone/relay.mjs';
+import { phoneRelay, probeRelay } from '../phone/relay.mjs';
 import { mkdtemp,mkdir,writeFile,rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import {join} from 'node:path';
@@ -31,7 +31,9 @@ test('phone relay accepts only the configured HTTPS host and a single loopback t
   assert.equal(address,'https://phone.example.com:35445');
   assert.ok(args.includes('StrictHostKeyChecking=yes') && args.includes('ForwardAgent=no'));
   assert.deepEqual(args.slice(-3),['-R','127.0.0.1:18747:127.0.0.1:18747','codex-phone']);
-  for (const options of [{sshHost:'-V'},{sshConfig:'relative'},{origin:'http://localhost'},{origin:'https://example.com/path'}]) {
+  assert.equal(phoneRelay({...settings,remotePort:19111},()=>host).args.at(-2),'127.0.0.1:19111:127.0.0.1:18747');
+  for (const options of [{sshHost:'-V'},{sshConfig:'relative'},{origin:'http://localhost'},{origin:'https://example.com/path'},
+    ...[22,18746,99999,18747.1,'18747:localhost:22'].map(remotePort=>({remotePort}))]) {
     let inspected=false;
     assert.throws(()=>phoneRelay({...settings,...options},()=>{inspected=true;return host;}));
     assert.equal(inspected,false);
@@ -42,7 +44,21 @@ test('phone relay accepts only the configured HTTPS host and a single loopback t
   }
 });
 
-test('one device, one short-lived code, explicit local approval, request binding and revocation', () => {
+test('remote checks compare the gateway boot identity, with no credentials or redirects', async () => {
+  const origin = 'https://phone.example.com:35445';
+  const request = async (url, options) => {
+    assert.equal(url, origin + '/hello');
+    assert.equal(options.body, '{}');
+    assert.equal(options.redirect, 'error');
+    return Response.json({epoch:'pc1'});
+  };
+  assert.equal(await probeRelay(origin, 'pc1', request), 'online');
+  assert.equal(await probeRelay(origin, 'pc2', request), 'mismatch');
+  assert.equal(await probeRelay(origin, 'pc1', async()=>new Response('offline',{status:503})), 'offline');
+  assert.equal(await probeRelay(origin, 'pc1', async()=>{throw Error('network')}), 'offline');
+});
+
+test('one device per slot, short-lived code, explicit local approval, request binding and revocation', () => {
   let time = Date.now();
   const origin = 'https://example.com:35445';
   const auth = devices({origin,onReset(){},now:()=>time});
@@ -75,6 +91,35 @@ test('one device, one short-lived code, explicit local approval, request binding
   assert.throws(()=>auth.authenticate(signed(pair,{...message,nonce:randomUUID()})));
 });
 
+test('legacy phone and independently approved web key survive restart and revoke separately', async t => {
+  const dir=await mkdtemp(join(tmpdir(),'paired-devices-'));
+  t.after(()=>rm(dir,{recursive:true,force:true}));
+  const origin='https://example.com', file=join(dir,'device.spki'), mobile=key(), web=key();
+  await writeFile(file,spki(mobile));
+  const open=()=>devices({origin,file,onReset(){}});
+  let auth=open();
+  const check=pair=>auth.authenticate(signed(pair,{origin,epoch:auth.hello().epoch,time:Date.now(),nonce:randomUUID(),path:'check'}));
+  const pc=(action,slot='web',fingerprint)=>auth.admin({action,slot,fingerprint});
+  assert.ok(check(mobile)); assert.throws(()=>check(web));
+  const {code}=pc('invite');
+  assert.equal(pc('status','phone').code,undefined);
+  assert.throws(()=>auth.pair({code,spki:spki(mobile)}));
+  const {pending}=auth.pair({code,spki:spki(web)});
+  assert.throws(()=>check(web));
+  assert.throws(()=>pc('accept','phone',pending));
+  pc('accept','web',pending);
+  auth=open();
+  const a=check(mobile), b=check(web);
+  assert.notEqual(a.signal,b.signal);
+  assert.throws(()=>pc('reset','web','wrong'));
+  pc('reset','web',pending);
+  assert.ok(b.signal.aborted && !a.signal.aborted);
+  assert.throws(()=>check(web)); assert.ok(check(mobile));
+  auth=open();
+  assert.ok(check(mobile)); assert.throws(()=>check(web));
+  assert.throws(()=>pc('invite','unknown'));
+});
+
 async function free() {
   const net = createServer().listen(0,'127.0.0.1');
   await once(net,'listening');
@@ -85,19 +130,20 @@ async function free() {
 test('phone HTTP gates projects, archive, history, stream and controls separately from PC admin',async t=>{
   const address = await free(), localAddress = await free();
   const phone = phoneControl(), id=randomUUID(), seen=[], received=[];
+  let sample = null, link='online';
   const projects = Array.from({length:128},(_,i)=>({name:'fixture '+i}));
   const agent={async request(r,d){
     seen.push(r.action);
     if (r.attachments) received.push(r.attachments);
     if(r.action==='projects')return {projects};
-    if(r.action==='history')return {turns:[],running:false};
+    if(r.action==='history')return sample || {turns:[],running:false};
     if(r.action==='list')return {archived:r.archived};
     if(r.action==='send')return {id:r.id};
     if(r.action==='create')return {id:randomUUID(),turnId:randomUUID()};
     if(r.action==='output')return {name:'report.html',bytes:Buffer.from('example')};
     throw Error('internal');
   }};
-  const {admin,gateway}=phoneServers({agent,phone,address,localAddress});
+  const {admin,gateway}=phoneServers({agent,phone,address,localAddress,linkState:()=>link});
   for(const [server,addr] of [[admin,localAddress],[gateway,address]]){
     server.listen(Number(new URL(addr).port),'127.0.0.1');
     await once(server,'listening');
@@ -112,7 +158,14 @@ test('phone HTTP gates projects, archive, history, stream and controls separatel
   assert.equal((await fetch(address+'/api/projects')).status,403);
   assert.equal((await post(address,'/device',{action:'invite'})).status,404);
   assert.equal((await post(localAddress,'/device',{action:'invite'},address)).status,403);
+  assert.equal((await fetch(address+'/entry.svg')).status,403);
+  const qr=await (await fetch(localAddress+'/entry.svg')).text();
+  assert.match(qr,/^<svg /);
+  link='mismatch';
+  assert.equal((await post(localAddress,'/device',{action:'invite'})).status,409);
+  link='online';
   const {code}=await pc('invite');
+  assert.equal(await (await fetch(localAddress+'/entry.svg')).text(),qr);
   const {pending}=await (await post(address,'/pair',{code,spki:spki(pair)})).json();
   const output='threads/'+id+'/output', ref={key:'a'.repeat(32)};
   assert.equal((await request(output,ref)).status,401);
@@ -124,6 +177,37 @@ test('phone HTTP gates projects, archive, history, stream and controls separatel
   assert.deepEqual((await response.json()).projects,projects);
   assert.equal((await (await request('threads?archived=1')).json()).archived,true);
   assert.equal((await (await request('threads/'+id)).json()).controlled,null);
+  const path='threads/'+id+'/live';
+  const make=text=>({running:true,desktopAttached:false,desktopRunning:false,
+    turns:[{id:'active',status:'inProgress',messages:[{role:'assistant',id:'answer',text}]}]});
+  sample=make('文字');
+  const start=()=>post(address,'/rpc',signed(pair,{epoch,origin:address,time:Date.now(),nonce:randomUUID(),path,stream:'delta-v1'}));
+  const subscribe=async response=>{
+    const reader=response.body.pipeThrough(new TextDecoderStream()).getReader();
+    let buffer='';
+    return {async next(){
+      while(!buffer.includes('\n')) {
+        const {value,done}=await reader.read();
+        assert.ok(!done); buffer+=value;
+      }
+      const end=buffer.indexOf('\n'), frame=JSON.parse(buffer.slice(0,end));
+      buffer=buffer.slice(end+1);
+      return frame;
+    },close:()=>reader.cancel()};
+  };
+  const signedFeed=await subscribe(await start()), legacyFeed=await subscribe(await request(path));
+  assert.equal((await signedFeed.next()).type,'snapshot');
+  assert.equal((await legacyFeed.next()).type,'snapshot');
+  sample=make('文字📱');
+  assert.deepEqual(await signedFeed.next(),{type:'delta',turnId:'active',itemId:'answer',offset:2,text:'📱'});
+  assert.equal((await legacyFeed.next()).type,'snapshot');
+  await signedFeed.close(); await legacyFeed.close();
+  const resumed=await subscribe(await start());
+  assert.deepEqual(await resumed.next(),{type:'snapshot',...sample});
+  sample={...sample,running:false,turns:[{...sample.turns[0],status:'completed'}]};
+  assert.deepEqual(await resumed.next(),{type:'snapshot',...sample});
+  await resumed.close();
+  sample=null;
   const stream=await request('threads/'+id+'/live');
   const reader=stream.body.getReader();
   assert.match(Buffer.from((await reader.read()).value).toString(),/snapshot/);
@@ -196,6 +280,18 @@ test('selection is exclusive, bound to project and cwd and cannot set permission
   await assert.rejects(call(a,'send',{text:'no'}));
   await assert.rejects(call(a,'select',{confirm:b,access:'copy-only'}));
   await call(a,'select',{confirm:a,access:'copy-only'});
+  const other=new AbortController();
+  assert.equal(phone.current(other.signal),null);
+  assert.deepEqual(phone.detail(a,other.signal),{});
+  await assert.rejects(phone.control({id:a,signal:other.signal,action:'fork'},{text:'other',confirm:a},{}),
+    e=>e.code==='grant_required');
+  await phone.control({id:a,signal:other.signal,action:'release'},{},{});
+  phone.reset(other.signal);
+  assert.equal(phone.current(controller.signal),a);
+  await assert.rejects(phone.control({id:a,signal:other.signal,action:'select'},{confirm:a,access:'copy-only'},{
+    job:{owner:controller.signal}, chooseWorkspace:async()=>({cwd:process.cwd(),thread:{id:a,projectId}}),
+    home:()=>process.cwd(), read:async()=>{throw Error('fixture')},
+  }),e=>e.code==='bridge_busy');
   await assert.rejects(call(b,'queue',{text:'no'}));
   await assert.rejects(call(a,'stop',{turnId:a}));
   await assert.rejects(call(a,'send',{text:'ok',sandbox:'dangerFullAccess',fork:true,project:'another'}));

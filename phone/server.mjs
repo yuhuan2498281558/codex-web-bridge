@@ -6,12 +6,13 @@ import { loadAssets, serveAsset, serveLive } from '../web-common.mjs';
 import { sends } from '../local-server.mjs';
 import { devices } from './devices.mjs';
 import { receiveAttachments } from './attachments.mjs';
+import { phoneFrame } from './frames.mjs';
+import { renderSVG } from './uqr.mjs';
 
 const file = name => readFileSync(new URL(name, import.meta.url));
 const asset = (name, type = 'text/javascript') => ({ bytes: file(name), type });
 function pages() {
-  const assets = loadAssets();
-  for (const name of ['login.html','login.js','chat-history.js','history-worker.js','zip.min.js','zip.LICENSE.txt']) assets.delete('/' + name);
+  const assets = loadAssets({phoneMode:true});
   assets.set('/phone.css', asset('phone.css', 'text/css'));
   assets.set('/device.js', asset('device.js'));
   assets.set('/phone.js', asset('phone.js'));
@@ -74,10 +75,11 @@ function route(path, data) {
   return result;
 }
 
-export function phoneServers({ agent, phone, address, localAddress, deviceFile }) {
+export function phoneServers({ agent, phone, address, localAddress, deviceFile, linkState }) {
   const origin = trustedOrigin(address).origin;
   if (trustedOrigin(localAddress).hostname !== '127.0.0.1' || origin === trustedOrigin(localAddress).origin) throw Error('需要独立本机管理地址。');
-  let once = sends(), reading = 0, uploading = 0;
+  const receipts = new WeakMap();
+  let reading = 0, uploading = 0;
   async function receive(stream) {
     let reserved=false;
     try {
@@ -88,12 +90,17 @@ export function phoneServers({ agent, phone, address, localAddress, deviceFile }
       });
     } finally { if (reserved) uploading--; }
   }
-  const auth = devices({ origin, file: deviceFile, onReset() { phone.reset(); once = sends(); } });
+  const auth = devices({ origin, file: deviceFile, onReset(signal) { phone.reset(signal); receipts.delete(signal); } });
   const admin = listener(localAddress, new Map([
     ['/', asset('admin.html','text/html')], ['/admin.js', asset('admin.js')], ['/phone.css', asset('phone.css','text/css')],
+    ['/icon.svg', { bytes: readFileSync(new URL('../public/icon.svg', import.meta.url)), type:'image/svg+xml' }],
+    // Encode the public address only. No one-time codes, keys or approval links.
+    ['/entry.svg', { bytes: Buffer.from(renderSVG(origin + '/', { border: 4 })), type:'image/svg+xml' }],
   ]), (path, data) => {
     if (path !== '/device') throw bad(404, '地址不存在。');
-    return {...auth.admin(data),waiting:Boolean(phone.waitingThread())};
+    if (linkState && ['invite', 'accept'].includes(data.action) && linkState() !== 'online')
+      throw bad(409, '请先确认公网入口已连接到这台电脑。');
+    return {...auth.admin(data),bridge:'codex-phone-v2',link:linkState?.() || 'online',waiting:Boolean(phone.waitingThread())};
   });
   const gateway = listener(address, pages(), async (path, envelope, res, stream) => {
     if (path === '/hello') return auth.hello();
@@ -106,7 +113,8 @@ export function phoneServers({ agent, phone, address, localAddress, deviceFile }
     const data = message.data;
     if (data !== undefined && (!data || typeof data !== 'object' || Array.isArray(data))) throw bad(400, '无效请求。');
     const request = route(message.path, data);
-    if (request.action === 'live') return serveLive(agent, request, res, signal, undefined, 4);
+    if (request.action === 'live') return serveLive(agent, request, res, signal,
+      message.stream === 'delta-v1' ? phoneFrame : undefined, 4);
     if (request.action === 'send' && (data.fork || data.restore || data.project || data.root)) throw bad(403, '只允许接续原对话。');
     const run = () => agent.request({ ...request, signal, attachments }, data);
     if (request.action==='output') {
@@ -127,12 +135,13 @@ export function phoneServers({ agent, phone, address, localAddress, deviceFile }
         return;
       } finally { if(!sent) reading--; }
     }
+    if (!receipts.has(signal)) receipts.set(signal, sends());
     const result = await (['create','wait','fork','send','steer'].includes(request.action) ?
-      once({ id: request.id + '/' + request.action }, data, run) : run());
+      receipts.get(signal)({ id: request.id + '/' + request.action }, data, run) : run());
     if (signal.aborted) throw bad(401, '已解除配对。', 'pair_required');
-    if (request.action === 'status' || request.action === 'history') return { ...result, controlled: phone.current(),
-      waitingThread: phone.waitingThread(), ...(request.id && phone.detail(request.id)) };
+    if (request.action === 'status' || request.action === 'history') return { ...result, controlled: phone.current(signal),
+      waitingThread: phone.waitingThread(signal), ...(request.id && phone.detail(request.id, signal)) };
     return result;
   });
-  return { admin, gateway };
+  return { admin, gateway, hello: auth.hello };
 }
