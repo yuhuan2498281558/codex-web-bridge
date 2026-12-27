@@ -36,6 +36,7 @@ dist/
 *.sqlite-*
 pair-*.txt
 phone-running.txt
+phone-relay.json
 key-data/
 ssh_config
 # Site-specific relay files. Only their .example templates belong in Git.

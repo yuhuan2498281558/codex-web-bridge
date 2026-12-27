@@ -11,6 +11,8 @@ import { phoneControl } from './control.mjs';
 import { phoneServers } from './server.mjs';
 import { phoneRelay, probeRelay } from './relay.mjs';
 import { directory } from '../workspaces.mjs';
+import { resolveCodex } from '../rpc.mjs';
+import { readForm, saveProfile } from './profile.mjs';
 
 const localAddress = 'http://127.0.0.1:18746';
 const loopback = '127.0.0.1';
@@ -67,10 +69,13 @@ async function main() {
   const bin = join(process.env.SystemRoot, 'System32', 'OpenSSH', 'ssh.exe');
   if (!existsSync(bin)) throw Error('请先安装 Windows 可选功能 OpenSSH 客户端。');
   const profile = privateFolder(), saved = join(profile,'phone-relay.json');
-  const config = existsSync(legacy) ? legacy : saved;
+  const desktop = ['--desktop','--desktop-check','--configure'].includes(mode);
+  const config = !desktop && existsSync(legacy) ? legacy : saved;
   const interactive = mode === '--setup' || (mode === '--open' && !existsSync(config));
   let settings, relay;
-  if (interactive) {
+  if (mode === '--configure') {
+    settings = await readForm(process.stdin);
+  } else if (interactive) {
     if (mode === '--setup' && existsSync(legacy)) throw Error('此源码目录已有 phone/relay.local.json，请直接维护该文件。');
     settings = await setup();
   } else {
@@ -82,15 +87,15 @@ async function main() {
       execFileSync(bin, options, {encoding:'utf8',windowsHide:true,stdio:['ignore','pipe','pipe'],timeout:10000}));
   } catch { throw Error('中转配置不匹配。请核对 HTTPS 主机、SSH 配置路径、Host 别名及转发端口。'); }
   const {address,args} = relay;
-  const workspace = settings.workspace || fallback;
+  const workspace = settings.workspace || (desktop ? '' : fallback);
   if (!isAbsolute(workspace) || !directory(workspace)) throw Error('默认项目目录不可用，请重新配置。');
-  if (interactive || (mode === '--remember' && config === legacy && !existsSync(saved))) {
+  if (mode === '--configure' || interactive || (mode === '--remember' && config === legacy && !existsSync(saved))) {
     const {sshConfig,sshHost,remotePort=18747} = settings;
-    writeFileSync(saved,JSON.stringify({origin:address,sshConfig,sshHost,remotePort,workspace},null,2),
-      {mode:0o600,flag:mode === '--setup' ? 'w' : 'wx'});
+    saveProfile(saved,{origin:address,sshConfig,sshHost,remotePort,workspace},mode === '--setup' || mode === '--configure');
     console.log('连接配置已保存到当前 Windows 用户的专用目录。');
   }
-  if (mode === '--check' || mode === '--setup') {
+  if (mode === '--desktop-check') resolveCodex();
+  if (mode === '--check' || mode === '--setup' || mode === '--desktop-check' || mode === '--configure') {
     console.log('本机入口与 SSH 配置匹配，未启动服务。');
     return;
   }

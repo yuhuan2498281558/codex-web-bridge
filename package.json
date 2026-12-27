@@ -1,6 +1,6 @@
 {
   "name": "codex-web-bridge",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "private": true,
   "description": "Self-hosted browser access to local Codex conversations and projects.",
   "license": "MIT",
@@ -22,6 +22,7 @@
     "bench:stream": "node test/stream-cost.mjs",
     "bench:phone": "node test/phone-cost.mjs",
     "release:phone": "node scripts/build-phone.mjs",
+    "release:desktop": "node scripts/build-desktop.mjs",
     "release": "node scripts/build-release.mjs"
   },
   "dependencies": {

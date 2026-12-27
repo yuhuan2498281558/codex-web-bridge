@@ -25,7 +25,7 @@ async function add(path, bytes) {
 const files = [
   'LICENSE','agent.mjs','files.mjs','http.mjs','local-server.mjs','private-dir.mjs','rpc.mjs','web-common.mjs','workspaces.mjs',
   ...['admin.html','admin.js','attachments.js','attachments.mjs','control.mjs','device.js','devices.mjs','frames.mjs',
-    'main.mjs','output-ui.js','outputs.mjs','panel.html','phone.css','phone.js','relay.mjs','server.mjs','viewer.html',
+    'main.mjs','output-ui.js','outputs.mjs','panel.html','phone.css','phone.js','profile.mjs','relay.mjs','server.mjs','viewer.html',
     'uqr.mjs','uqr.LICENSE.txt','relay.example.json','ssh_config.example','haproxy.cfg.example'].map(n=>'phone/'+n),
   ...['index.html','app.js','style.css','icon.svg','rich.js','diagram.html','diagram.js','markdown-it.min.js',
     'markdown-it.LICENSE.txt','katex.min.js','katex.LICENSE.txt','mermaid.min.js','mermaid.LICENSE.txt'].map(n=>'public/'+n),

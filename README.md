@@ -1,6 +1,8 @@
 # Codex Web Bridge
 
-在手机和电脑浏览器里继续本机 Codex 对话。Windows 远控包解压后双击「启动工作台.cmd」，即可一起启动本机桥接、专用 SSH 隧道和配对管理页。首次部署按[远控工作台配置指南](phone/README.md)准备独立的 HTTPS 入口和每台电脑的 SSH 配置。使用源码时先在仓库根目录执行 `npm ci`，再双击 `phone.cmd`。本机只读工作台仍用 `local-projects.cmd`。
+在手机和电脑浏览器里继续本机 Codex 对话。Windows x64 上双击 `Codex-Workbench-版本-win-x64.exe`，可在桌面窗口查看连接状态、启动或停止桥接、显示二维码、分别管理两个浏览器的配对。重复打开会回到原窗口，运行中的服务无需重启。
+
+首次部署按[远控工作台配置指南](phone/README.md)准备独立的 HTTPS 入口和每台电脑的 SSH 配置。Windows ZIP 版解压后双击「启动工作台.cmd」。从源码运行时先执行 `npm ci`，再双击 `phone.cmd`。本机只读工作台仍用 `local-projects.cmd`。
 
 ## 独立 API Key 模式
 
@@ -85,6 +87,8 @@ npm run release
 可选的 `npm run test:relay` 需要本机 OpenSSL 1.1.1 以上版本。测试使用一次性证书和两个回环监听，验证 HTTPS 转发后的登录、会话隔离和首段回复。它不会安装证书或连接实际 VMR。
 
 ## 手机与 Web 远控工作台
+
+桌面版使用 Windows 自带的 .NET Framework WPF。构建方式、运行前提、内置资源和测试见[桌面构建说明](desktop/README.md)。
 
 手机和另一台电脑的浏览器可以各自配对、撤销和确认控制。每台被控电脑同一时刻执行一轮网页任务。实时回复会传输新增文字，重连和任务完成时会同步完整状态。见[配对、使用和停止](phone/README.md)。本机项目使用被控电脑上的 Codex 账号和额度，CPR / RS Key 登录继续隔离，不提供本机项目。
 
